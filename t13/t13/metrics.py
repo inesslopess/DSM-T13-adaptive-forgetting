@@ -145,4 +145,6 @@ def summarise(res, drift_at, warmup):
         "rule_turnover_post500": turn_post,
         "n_rules_final": res["n_rules"],
         "ms_per_sample": res["ms_per_sample"],
+        "ms_detector_per_sample": res["ms_detector_per_sample"],
+        "ms_total_per_sample": res["ms_per_sample"] + res["ms_detector_per_sample"],
     }, roll

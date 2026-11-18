@@ -245,7 +245,8 @@ def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002)
     ew_pred = np.full(n, -1, int)
     alarms = []
     snapshots = []            # (t, rule_snapshot) every CHECKPOINT_EVERY samples, Safe only
-    t_model = 0.0
+    t_model = 0.0             # predict + partial_fit
+    t_det = 0.0               # trigger update + policy action
     for t in range(n):
         if kind == "safe" and t >= warmup and (t - warmup) % CHECKPOINT_EVERY == 0:
             snapshots.append((t, rule_snapshot(model)))           # state before sample t (read-only)
@@ -259,9 +260,13 @@ def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002)
             if kind == "safe":
                 ent[t], pur[t], mar[t] = safe_diagnostics(model, x)
             err = float(yh != yt)                                  # EVALUATE
-            if trigger is not None and trigger.update(t, err):
-                alarms.append(t)
-                policy.on_trigger(model, t)
+            if trigger is not None:
+                t0 = time.perf_counter()
+                fired = trigger.update(t, err)                     # detector overhead (timed)
+                if fired:
+                    alarms.append(t)
+                    policy.on_trigger(model, t)
+                t_det += time.perf_counter() - t0
         policy.step(model, t)
         t0 = time.perf_counter()
         model.partial_fit(x.reshape(1, -1), np.asarray([yt]))      # LEARN
@@ -271,4 +276,5 @@ def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002)
     return dict(pred=pred, y=y, ew_pred=ew_pred, ent=ent, pur=pur, mar=mar, alarms=alarms,
                 snapshots=snapshots,
                 n_rules=int(model.n_rules_), ms_per_sample=1000 * t_model / n,
+                ms_detector_per_sample=1000 * t_det / n,
                 adwin_backend=getattr(trigger, "backend", ""))

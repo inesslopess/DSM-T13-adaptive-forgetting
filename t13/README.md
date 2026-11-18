@@ -5,23 +5,30 @@ Experiment package for the M6 protocol and M8 progress report.
 ## Layout
 ```
 baseline/            unchanged ENF_UnimNeuron_Safe.py, ENF_UnimNeuron_PA.py + manifest.json (SHA-256)
-t13/streams.py       Agrawal (River functions 0→1, abrupt/gradual), SEA (θ 8→7), 2-D stream; River if installed
+t13/streams.py       Agrawal (River functions 0→1, abrupt/gradual), SEA (θ 8→7), 2-D stream, stationary control
+                     (paper's ConceptDrift_Agrawal); River if installed
 t13/core.py          baseline hash check, SAFE_CONFIG, forgetting policies, oracle/ADWIN triggers, prequential runner
-t13/metrics.py       frozen metric definitions (windowed accuracy, drop, recovery, gate, diagnostics)
+t13/metrics.py       frozen metric definitions (windowed accuracy, drop, recovery, gate, diagnostics, stability)
 run_experiments.py   streams × seeds × variants → results/runs_<tag>.csv, rolling_*.csv, manifest_<tag>.json
-analyse.py           summary tables, paired Wilcoxon + Holm, figures → results/
+analyse.py           summary tables, paired Wilcoxon + Holm + bootstrap effect sizes, figures → results/
+make_tables.py       Tables 1–3 of the M8 report → results/table*.{csv,md}
+make_figure.py       Figure 1 of the M8 report → results/figures/fig1_windowed_accuracy.png
+tests/               pytest: baseline hashes, policy isolation, prequential order, metrics
+requirements.txt     pinned versions used for the final runs
 PROTOCOL.md          frozen protocol (M6) + deviations log
 ```
 
 ## Run
 ```bash
-python -m pip install numpy pandas scipy matplotlib river
+python -m pip install -r requirements.txt
+python -m pytest tests                      # ~30 s
 python run_experiments.py --tag A --streams agrawal_abrupt sea_abrupt
 python run_experiments.py --tag B --streams agrawal_gradual twod_abrupt
-python analyse.py
+python run_experiments.py --tag C --streams cda_stationary
+python analyse.py && python make_tables.py && python make_figure.py
 ```
 Quick check: `python run_experiments.py --seeds 1 --n 3000 --drift 1500 --tag smoke`.
-Full protocol ≈ 25 min per shard on a laptop (two shards can run in parallel).
+Full protocol ≈ 25–35 min per shard on a laptop (the three shards can run in parallel).
 
 ## Notes
 - The baseline is never edited. Policies change only `model.forget_counts` and `rule.class_counts` from outside.

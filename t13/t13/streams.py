@@ -142,9 +142,37 @@ def two_d(n=5000, drift_at=2500, kind="abrupt", width=500, seed=0, noise=0.02) -
     return Stream(f"twod_{kind}", X, y, drift_at, "numpy")
 
 
+# --------------------------------------------------------------------------
+# Stationary control: the paper's ConceptDrift_Agrawal construction
+# (exp_sota_comparison.py): ConceptDriftStream(Agrawal(seed=1) -> Agrawal(seed=2),
+# position=2500, width=1000). Both parts use Agrawal function 0, so there is no
+# concept change (M5 check i): any alarm is a false alarm and any forgetting
+# action is unnecessary. `drift_at` = the nominal switch point 2500.
+# Repetitions vary the seeds as (s, s + 10_000) for the two generators and s for
+# the switch, like the other streams (the paper used 1, 2 and 42).
+# --------------------------------------------------------------------------
+
+def concept_drift_agrawal(n=5000, drift_at=2500, width=1000, seed=0) -> Stream:
+    if RIVER:
+        from river.datasets import synth
+        g = synth.ConceptDriftStream(stream=synth.Agrawal(seed=seed),
+                                     drift_stream=synth.Agrawal(seed=seed + 10_000),
+                                     seed=seed, position=drift_at, width=width)
+        X, y = [], []
+        for x, yy in g.take(n):
+            X.append(list(x.values())); y.append(int(yy))
+        return Stream("cda_stationary", np.asarray(X, float), np.asarray(y, int), drift_at, "river")
+    rng = np.random.default_rng(seed)
+    X = _agrawal_numpy(n, rng)
+    return Stream("cda_stationary", X, _agrawal_f0(X), drift_at, "numpy-fallback")
+
+
 STREAMS = {
     "agrawal_abrupt": lambda seed, n, d: agrawal(n, d, "abrupt", seed=seed),
     "agrawal_gradual": lambda seed, n, d: agrawal(n, d, "gradual", seed=seed),
     "sea_abrupt": lambda seed, n, d: sea(n, d, "abrupt", seed=seed),
     "twod_abrupt": lambda seed, n, d: two_d(n, d, "abrupt", seed=seed),
+    "cda_stationary": lambda seed, n, d: concept_drift_agrawal(n, d, seed=seed),
 }
+DRIFT_STREAMS = ["agrawal_abrupt", "agrawal_gradual", "sea_abrupt", "twod_abrupt"]
+CONTROL_STREAMS = ["cda_stationary"]

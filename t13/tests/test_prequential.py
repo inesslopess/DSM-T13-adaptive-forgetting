@@ -97,6 +97,19 @@ def test_all_variants_see_the_same_stream():
     assert np.array_equal(s.X, X0) and np.array_equal(s.y, y0)
 
 
+def test_stationary_control_has_no_concept_change():
+    # Every label of the paper's ConceptDrift_Agrawal follows Agrawal function 0, before and after 2,500.
+    from t13.streams import _agrawal_f0
+    s = STREAMS["cda_stationary"](0, 4000, 2500)
+    assert np.array_equal(_agrawal_f0(s.X), s.y)
+
+
+def test_detector_time_is_measured_only_with_a_detector():
+    s = small_stream()
+    assert run_one(s, "S5_base_0.99", warmup=WARM)["ms_detector_per_sample"] == 0.0
+    assert run_one(s, "S5_adwin_reset", warmup=WARM)["ms_detector_per_sample"] > 0.0
+
+
 def test_numpy_fallback_matches_river_labels():
     river = pytest.importorskip("river")
     from river.datasets import synth

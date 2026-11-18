@@ -14,20 +14,28 @@ R = Path(__file__).resolve().parent / "results"
 FIG = R / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
 
-runs = pd.concat([pd.read_csv(p) for p in sorted(R.glob("runs_*.csv"))], ignore_index=True)
+# Shard files only: "runs_*.csv" also matches this script's own output runs_all.csv,
+# which would duplicate every row on a second run.
+shards = sorted(p for p in R.glob("runs_*.csv") if p.name != "runs_all.csv")
+runs = pd.concat([pd.read_csv(p) for p in shards], ignore_index=True)
+dup = runs.duplicated(["stream", "seed", "variant"])
+if dup.any():
+    raise RuntimeError(f"{dup.sum()} duplicated (stream, seed, variant) rows across {[p.name for p in shards]}")
 runs.to_csv(R / "runs_all.csv", index=False)
 
 ORDER = ["S5_base_0.99", "S5_fixed_0.95", "S5_fixed_0.90", "S5_oracle_2st", "S5_oracle_reset",
          "S5_adwin_2st", "S5_adwin_reset", "SU_base_0.99", "SU_fixed_0.90", "SU_oracle_2st",
          "SU_oracle_reset", "PA_uncapped"]
-STREAMS = ["agrawal_abrupt", "agrawal_gradual", "sea_abrupt", "twod_abrupt"]
+STREAMS = ["agrawal_abrupt", "agrawal_gradual", "sea_abrupt", "twod_abrupt"]   # drift streams
+CONTROL = ["cda_stationary"]   # paper's ConceptDrift_Agrawal: no real change (M5 check i)
 
 # ---------------------------------------------------------------- summary table
 cols = ["acc", "bal_acc", "kappa", "majority_rate", "ewmaj_acc", "agree_ewmaj", "acc_stable",
         "acc_pre500", "acc_post500", "acc_last500", "drop", "recovery_samples", "recovery_to_final",
         "gate_pass", "alarms_pre_drift", "detection_delay", "act_entropy_pre", "purity_pre",
         "margin_pre", "cp_change_stable", "rule_turnover_stable", "cp_change_post500",
-        "rule_turnover_post500", "n_rules_final", "ms_per_sample"]
+        "rule_turnover_post500", "n_alarms", "n_rules_final", "ms_per_sample", "ms_detector_per_sample",
+        "ms_total_per_sample"]
 g = runs.groupby(["stream", "variant"])[cols]
 mean, std = g.mean(), g.std()
 summary = mean.round(3).astype(str) + " ± " + std.round(3).astype(str)
@@ -50,9 +58,9 @@ def bootstrap_median_ci(diff, level=0.95):
     return float(np.quantile(meds, a)), float(np.quantile(meds, 1 - a))
 
 
-def paired(metric, base, variant_prefix):
+def paired(metric, base, variant_prefix, streams=STREAMS, family="drift"):
     out = []
-    for s in STREAMS:
+    for s in streams:
         b = runs[(runs.stream == s) & (runs.variant == base)].set_index("seed")[metric]
         for v in ORDER:
             if v == base or not v.startswith(variant_prefix):
@@ -67,7 +75,7 @@ def paired(metric, base, variant_prefix):
             else:
                 p = float(wilcoxon(diff, zero_method="zsplit").pvalue)
             lo, hi = bootstrap_median_ci(diff)
-            out.append({"stream": s, "metric": metric, "baseline": base, "variant": v,
+            out.append({"family": family, "stream": s, "metric": metric, "baseline": base, "variant": v,
                         "n_pairs": int(len(diff)), "mean_diff": float(diff.mean()) if len(diff) else np.nan,
                         "median_diff": float(diff.median()) if len(diff) else np.nan,
                         "median_ci_lo": lo, "median_ci_hi": hi, "p": p})
@@ -77,10 +85,17 @@ tests = []
 for m in ["acc", "acc_stable", "acc_post500", "drop", "cp_change_stable"]:
     tests += paired(m, "S5_base_0.99", "S5_")
     tests += paired(m, "SU_base_0.99", "SU_")
+# Stationary control (false-adaptation cost): its own Holm families, so it does not
+# change the frozen correction of the drift-stream families. acc_post500 = the 500
+# samples after the nominal switch point, where the oracle variants are forced to act.
+if set(CONTROL) <= set(runs.stream):
+    for m in ["acc", "acc_stable", "acc_post500", "cp_change_stable"]:
+        tests += paired(m, "S5_base_0.99", "S5_", CONTROL, "control")
+        tests += paired(m, "SU_base_0.99", "SU_", CONTROL, "control")
 T = pd.DataFrame(tests)
-# Holm correction within each (metric, baseline family)
+# Holm correction within each (stream family, metric, baseline family)
 T["p_holm"] = np.nan
-for key, part in T.groupby(["metric", "baseline"]):
+for key, part in T.groupby(["family", "metric", "baseline"]):
     order = part["p"].sort_values().index
     m = len(order)
     adj, running = [], 0.0
