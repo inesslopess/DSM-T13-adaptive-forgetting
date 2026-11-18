@@ -202,6 +202,20 @@ def safe_diagnostics(model, x):
     return ent, purity, margin
 
 
+CHECKPOINT_EVERY = 100   # samples between rule snapshots (stability metric, PROTOCOL §6)
+
+
+def rule_snapshot(model):
+    """{rule identity: (class probabilities, support)} for the current Safe rule base.
+
+    Rules are identified by object identity (id), not list position, because the
+    max_rules deletion removes rules from the middle of the list. The rule object
+    itself is kept as the third element so it stays alive: Python may otherwise
+    reuse a deleted rule's id for a new rule, which would look like the same rule.
+    """
+    return {id(r): (r.class_probs().copy(), float(r.support), r) for r in model.rules}
+
+
 # --------------------------------------------------------------------------
 # Prequential run
 # --------------------------------------------------------------------------
@@ -230,8 +244,11 @@ def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002)
     ew_counts = np.zeros(2)
     ew_pred = np.full(n, -1, int)
     alarms = []
+    snapshots = []            # (t, rule_snapshot) every CHECKPOINT_EVERY samples, Safe only
     t_model = 0.0
     for t in range(n):
+        if kind == "safe" and t >= warmup and (t - warmup) % CHECKPOINT_EVERY == 0:
+            snapshots.append((t, rule_snapshot(model)))           # state before sample t (read-only)
         x, yt = X[t], int(y[t])
         if t >= warmup:
             ew_pred[t] = int(np.argmax(ew_counts))
@@ -252,5 +269,6 @@ def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002)
         ew_counts *= 0.99
         ew_counts[yt] += 1.0
     return dict(pred=pred, y=y, ew_pred=ew_pred, ent=ent, pur=pur, mar=mar, alarms=alarms,
+                snapshots=snapshots,
                 n_rules=int(model.n_rules_), ms_per_sample=1000 * t_model / n,
                 adwin_backend=getattr(trigger, "backend", ""))

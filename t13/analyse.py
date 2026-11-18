@@ -26,7 +26,8 @@ STREAMS = ["agrawal_abrupt", "agrawal_gradual", "sea_abrupt", "twod_abrupt"]
 cols = ["acc", "bal_acc", "kappa", "majority_rate", "ewmaj_acc", "agree_ewmaj", "acc_stable",
         "acc_pre500", "acc_post500", "acc_last500", "drop", "recovery_samples", "recovery_to_final",
         "gate_pass", "alarms_pre_drift", "detection_delay", "act_entropy_pre", "purity_pre",
-        "margin_pre", "n_rules_final", "ms_per_sample"]
+        "margin_pre", "cp_change_stable", "rule_turnover_stable", "cp_change_post500",
+        "rule_turnover_post500", "n_rules_final", "ms_per_sample"]
 g = runs.groupby(["stream", "variant"])[cols]
 mean, std = g.mean(), g.std()
 summary = mean.round(3).astype(str) + " ± " + std.round(3).astype(str)
@@ -34,6 +35,21 @@ summary.to_csv(R / "summary_mean_std.csv")
 mean.to_csv(R / "summary_mean.csv")
 
 # ---------------------------------------------------------------- paired tests
+N_BOOT = 10_000
+BOOT_RNG = np.random.default_rng(20261120)   # fixed: the CIs are reproducible
+
+
+def bootstrap_median_ci(diff, level=0.95):
+    """Percentile bootstrap CI of the median paired difference (resampling seeds)."""
+    d = np.asarray(diff, float)
+    if len(d) == 0:
+        return np.nan, np.nan
+    idx = BOOT_RNG.integers(0, len(d), size=(N_BOOT, len(d)))
+    meds = np.median(d[idx], axis=1)
+    a = (1 - level) / 2
+    return float(np.quantile(meds, a)), float(np.quantile(meds, 1 - a))
+
+
 def paired(metric, base, variant_prefix):
     out = []
     for s in STREAMS:
@@ -50,13 +66,15 @@ def paired(metric, base, variant_prefix):
                 p = 1.0
             else:
                 p = float(wilcoxon(diff, zero_method="zsplit").pvalue)
+            lo, hi = bootstrap_median_ci(diff)
             out.append({"stream": s, "metric": metric, "baseline": base, "variant": v,
                         "n_pairs": int(len(diff)), "mean_diff": float(diff.mean()) if len(diff) else np.nan,
-                        "median_diff": float(diff.median()) if len(diff) else np.nan, "p": p})
+                        "median_diff": float(diff.median()) if len(diff) else np.nan,
+                        "median_ci_lo": lo, "median_ci_hi": hi, "p": p})
     return out
 
 tests = []
-for m in ["acc", "acc_stable", "acc_post500", "drop"]:
+for m in ["acc", "acc_stable", "acc_post500", "drop", "cp_change_stable"]:
     tests += paired(m, "S5_base_0.99", "S5_")
     tests += paired(m, "SU_base_0.99", "SU_")
 T = pd.DataFrame(tests)

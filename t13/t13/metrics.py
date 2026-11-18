@@ -32,6 +32,31 @@ def balanced_acc(y, p):
     return float(np.mean(rec))
 
 
+def rule_stability(snapshots, start, end):
+    """Rule and class-probability stability between consecutive checkpoints in [start, end].
+
+    For each pair of consecutive snapshots (t0, t1) with start <= t0 < t1 <= end:
+      - class-probability change: total-variation distance 0.5 * sum|p_r(t1) - p_r(t0)|
+        for every rule r present at both checkpoints, averaged with weights = support at t1
+        (0 = rule's class distribution unchanged, 1 = completely changed);
+      - rule turnover: share of the rules at t1 that did not exist at t0.
+    Returns the means over all pairs (NaN if fewer than two checkpoints or no shared rules).
+    """
+    snaps = [(t, s) for t, s in snapshots if start <= t <= end]
+    changes, turnovers = [], []
+    for (t0, a), (t1, b) in zip(snaps, snaps[1:]):
+        if not b:
+            continue
+        turnovers.append(sum(k not in a for k in b) / len(b))
+        shared = [k for k in b if k in a]
+        if shared:
+            tv = np.array([0.5 * np.abs(b[k][0] - a[k][0]).sum() for k in shared])
+            w = np.array([b[k][1] for k in shared])
+            changes.append(float((tv * w).sum() / w.sum()))
+    return (float(np.mean(changes)) if changes else np.nan,
+            float(np.mean(turnovers)) if turnovers else np.nan)
+
+
 def summarise(res, drift_at, warmup):
     y, pred = res["y"], res["pred"]
     n = len(y)
@@ -78,6 +103,11 @@ def summarise(res, drift_at, warmup):
     ent, pur, mar = res["ent"][s], res["pur"][s], res["mar"][s]
     ew = res["ew_pred"][s]
     agree = (ew == ps).astype(float)
+    # Stability in the stable period (warm-up end .. drift) and, for contrast,
+    # in the first POST samples after the drift.
+    snaps = res.get("snapshots", [])
+    cp_stable, turn_stable = rule_stability(snaps, warmup, drift_at)
+    cp_post, turn_post = rule_stability(snaps, drift_at, drift_at + POST)
     return {
         "ewmaj_acc": float(np.mean(ew == ys)),
         "agree_ewmaj": float(agree.mean()),
@@ -109,6 +139,10 @@ def summarise(res, drift_at, warmup):
         "purity_post": float(np.nanmean(pur[d:d + POST])) if np.isfinite(pur).any() else np.nan,
         "margin_pre": float(np.nanmean(mar[d - PRE:d])) if np.isfinite(mar).any() else np.nan,
         "margin_post": float(np.nanmean(mar[d:d + POST])) if np.isfinite(mar).any() else np.nan,
+        "cp_change_stable": cp_stable,
+        "rule_turnover_stable": turn_stable,
+        "cp_change_post500": cp_post,
+        "rule_turnover_post500": turn_post,
         "n_rules_final": res["n_rules"],
         "ms_per_sample": res["ms_per_sample"],
     }, roll
