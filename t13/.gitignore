@@ -1,0 +1,3 @@
+# run logs and pytest cache
+log_*.txt
+.pytest_cache/
