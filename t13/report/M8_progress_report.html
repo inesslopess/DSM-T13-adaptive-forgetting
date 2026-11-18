@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <title>M8 Progress Report — FP-T13</title>
 <style>
-  @page { size: A4; margin: 15mm 16mm 14mm 16mm; }
+  @page { size: A4; margin: 13mm 14mm 12mm 14mm; }
   :root { --ink: #1a1a1a; --muted: #555; --rule: #c9c9c9; --head: #24406b; --tint: #f3f5f8; }
   html { background: #fff; }
-  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 9.6pt; line-height: 1.36; color: var(--ink); background: #fff; margin: 0; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 9.5pt; line-height: 1.3; color: var(--ink); background: #fff; margin: 0; }
   h1 { font-size: 14.5pt; color: var(--head); margin: 0 0 1px; line-height: 1.2; }
   .sub { color: var(--muted); font-size: 8.8pt; border-bottom: 1.2px solid var(--head); padding-bottom: 4px; margin-bottom: 6px; }
   h2 { font-size: 10.6pt; color: var(--head); margin: 8px 0 2px; }
   p { margin: 0 0 4px; text-align: justify; }
   ul { margin: 0 0 4px; padding-left: 16px; }
   li { margin: 0 0 1.5px; }
-  table { border-collapse: collapse; width: 100%; font-size: 8.3pt; margin: 3px 0 2px; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.2pt; margin: 3px 0 2px; }
   th, td { border-bottom: 0.6px solid var(--rule); padding: 1.6px 4px; text-align: right; white-space: nowrap; }
-  th { background: var(--tint); font-weight: 600; text-align: center; }
+  th { background: var(--tint); font-weight: 600; text-align: center; white-space: normal; line-height: 1.15; }
   td:first-child, th:first-child { text-align: left; }
   tr.grp td { background: #fafafa; font-style: italic; color: var(--muted); text-align: left; }
   .cap { font-size: 7.9pt; color: var(--muted); margin: 0 0 6px; text-align: justify; }
@@ -56,6 +56,7 @@
 <table>
 <tr><th rowspan="2">Variant vs. S5_base (Δ accuracy, points)</th><th colspan="2">Agrawal abrupt</th><th colspan="2">Agrawal gradual</th><th colspan="2">SEA abrupt</th><th colspan="2">2-D abrupt</th></tr>
 <tr><th>post-500</th><th>stable</th><th>post-500</th><th>stable</th><th>post-500</th><th>stable</th><th>post-500</th><th>stable</th></tr>
+<tr class="grp"><td>S5_base, absolute accuracy (%)</td><td style="text-align:right">58.4</td><td style="text-align:right">67.4</td><td style="text-align:right">57.5</td><td style="text-align:right">66.4</td><td style="text-align:right">75.4</td><td style="text-align:right">67.9</td><td style="text-align:right">58.7</td><td style="text-align:right">55.7</td></tr>
 <tr><td>oracle reset</td><td class="pos">+3.6*</td><td>0</td><td>+0.1</td><td>0</td><td>−0.3</td><td>0</td><td>−0.3</td><td>0</td></tr>
 <tr><td>oracle two-state</td><td>−0.2</td><td>0</td><td class="neg">−2.0*</td><td>0</td><td>−0.5</td><td>0</td><td>−2.1</td><td>0</td></tr>
 <tr><td>ADWIN reset</td><td>−0.1</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td><td>0</td></tr>
@@ -68,13 +69,13 @@
 
 <div class="nobreak">
 <table>
-<tr><th>5-rule Safe, λ = 0.99</th><th>majority rate (pre-drift)</th><th>Safe acc (pre-drift)</th><th>Safe acc</th><th>EW-majority acc</th><th>agreement</th><th>κ</th><th>activation entropy</th><th>rule purity</th><th>gate passes</th></tr>
-<tr><td>Agrawal abrupt</td><td>0.682</td><td>0.682</td><td>0.641</td><td>0.641</td><td>1.000</td><td>0.28</td><td>0.999</td><td>0.684</td><td>0/10</td></tr>
-<tr><td>Agrawal gradual</td><td>0.637</td><td>0.637</td><td>0.635</td><td>0.635</td><td>1.000</td><td>0.27</td><td>0.999</td><td>0.658</td><td>0/10</td></tr>
-<tr><td>SEA abrupt</td><td>0.675</td><td>0.675</td><td>0.718</td><td>0.718</td><td>1.000</td><td>0.00</td><td>0.997</td><td>0.681</td><td>0/10</td></tr>
-<tr><td>2-D abrupt</td><td>0.527</td><td>0.554</td><td>0.575</td><td>0.546</td><td>0.917</td><td>0.11</td><td>0.987</td><td>0.556</td><td>2/10</td></tr>
+<tr><th>5-rule Safe, λ = 0.99</th><th>majority rate (pre-drift)</th><th>Safe acc (pre-drift)</th><th>Safe acc</th><th>EW-majority acc</th><th>agreement</th><th>κ</th><th>activation entropy</th><th>rule purity</th><th>gate passes Safe-5 / uncapped / PA</th></tr>
+<tr><td>Agrawal abrupt</td><td>0.682</td><td>0.682</td><td>0.641</td><td>0.641</td><td>1.000</td><td>0.28</td><td>0.999</td><td>0.684</td><td>0 / 0 / 0</td></tr>
+<tr><td>Agrawal gradual</td><td>0.637</td><td>0.637</td><td>0.635</td><td>0.635</td><td>1.000</td><td>0.27</td><td>0.999</td><td>0.658</td><td>0 / 0 / 0</td></tr>
+<tr><td>SEA abrupt</td><td>0.675</td><td>0.675</td><td>0.718</td><td>0.718</td><td>1.000</td><td>0.00</td><td>0.997</td><td>0.681</td><td>0 / 0 / 1</td></tr>
+<tr><td>2-D abrupt</td><td>0.527</td><td>0.554</td><td>0.575</td><td>0.546</td><td>0.917</td><td>0.11</td><td>0.987</td><td>0.556</td><td>2 / 8 / 10</td></tr>
 </table>
-<p class="cap"><b>Table 2.</b> Mechanism diagnostics (means over 10 seeds). EW-majority = a predictor that ignores x and outputs the class with the larger exponentially weighted count (λ = 0.99), i.e. the recent class prior; agreement = share of identical predictions. Activation entropy is normalised (1 = all rules fire equally). On the 2-D stream the <i>uncapped</i> Safe model learns the concept (pre-drift 0.716, gate 8/10).</p>
+<p class="cap"><b>Table 2.</b> Mechanism diagnostics for the 5-rule baseline (means over 10 seeds) and learnability-gate passes out of 10 seeds. EW-majority = a predictor that ignores x and outputs the class with the larger exponentially weighted count (λ = 0.99), i.e. the recent class prior; agreement = share of identical predictions. Activation entropy is normalised (1 = all rules fire equally). The gate (pre-drift accuracy ≥ majority + 0.05 and drop ≥ 0.05) answers M5 check (iii): only on the 2-D stream does any model learn the concept (uncapped Safe: pre-drift 0.716, 37–56 rules).</p>
 </div>
 
 <figure class="nobreak">
@@ -86,20 +87,22 @@
 <p><b>Behavioural and resource results.</b> (1) <i>Stability:</i> λ = 0.90 makes the rules' class probabilities about 4× less stable in stable periods (0.033 → 0.12–0.13 change per 100 samples, significant on every stream). (2) <i>Cost of false adaptation</i> on the stationary control: ADWIN raised <b>0 false alarms in 10/10 seeds</b>, so the ADWIN policies cost nothing. λ = 0.90 costs −2.1* points even without drift, and an unnecessary oracle action costs −1.7* (two-state) or −0.2* (reset) points in the following 500 samples. (3) <i>Runtime:</i> 5-rule Safe ≈ 0.46 ms/sample, uncapped Safe ≈ 3.3, PA ≈ 4.3; the ADWIN update adds ≈ 0.002 ms (&lt; 0.5%). (4) <i>Elec2 (descriptive):</i> faster forgetting helps on real, continuously changing data (Safe 0.590 → 0.699 at λ = 0.90), ADWIN two-state reaches 0.624 (9 alarms) and reset 0.593; PA reaches 0.798; all are below the no-change predictor (0.837).</p>
 
 <h2>6. Current interpretation</h2>
-<p>The evidence supports the <b>alternative explanation</b> in M5 §5 more than H1. With 5 rules, every rule fires almost equally for every sample (entropy ≥ 0.987), so the activation-weighted vote reduces to the recent class distribution. Safe's predictions coincide with the EW-majority predictor in 100% of samples on Agrawal and SEA, κ = 0 on SEA, and the learnability gate never passes there. Forgetting can then only change <i>how fast the class prior is re-estimated</i>. This explains why the reset helps exactly when the prior jumps abruptly (Agrawal: class-1 rate 0.68 → 0.39) and why nothing helps on SEA or 2-D. Where Safe does learn the concept (2-D, uncapped), no forgetting policy restores post-drift accuracy, while PA with the same antecedents does. <b>Recovery is limited by the Safe consequent and vote, not by the forgetting factor.</b> A detector-triggered policy is a safe default (no false alarms, no cost), but it is not a useful one in this model.</p>
+<p>The evidence supports the <b>alternative explanation</b> in M5 §5 more than H1. With 5 rules, every rule fires almost equally for every sample (entropy ≥ 0.987), so the activation-weighted vote reduces to the recent class distribution. Safe's predictions coincide with the EW-majority predictor in 100% of samples on Agrawal and SEA, κ = 0 on SEA, and the learnability gate never passes there. <i>Why, in the code:</i> each rule has a single σ that grows with the overall spread of the data, and the relevance transform h = w·a + (1 − w)·e pulls every activation towards e. The safe update therefore increments almost every rule with nearly the same weight, and every rule's class histogram converges to the same recent class mix (purity ≈ majority rate). Forgetting can then only change <i>how fast the class prior is re-estimated</i>. This explains why the reset helps exactly when the prior jumps abruptly (Agrawal: class-1 rate 0.68 → 0.39) and why nothing helps on SEA or 2-D. Where Safe does learn the concept (2-D, uncapped), no forgetting policy restores post-drift accuracy, while PA with the same antecedents does. <b>Recovery is limited by the Safe consequent and vote, not by the forgetting factor.</b> A detector-triggered policy is a safe default (no false alarms, no cost), but it is not a useful one in this model. <i>Not yet supported:</i> any claim that adaptive forgetting is useless in general, since Elec2 shows that forgetting speed does matter on real, continuously changing data. For the paper, the question is answered through its second clause, as a negative result together with its mechanism.</p>
 
 <h2>7. Main technical and methodological risks</h2>
 <ul>
 <li><b>Statistical power.</b> With 10 seeds, the smallest exact two-sided Wilcoxon p-value is 2/2¹⁰ ≈ 0.002, so with Holm over 24 tests the best attainable adjusted p is 0.047. That is exactly the value of every significant 5-rule result. The test can confirm only effects that point the same way in all 10 seeds, so smaller effects (e.g. ADWIN two-state −1.4 on Agrawal abrupt) remain undecided. We report effect sizes and CIs alongside, and may add seeds.</li>
 <li><b>Generality.</b> The conclusion may be specific to the published hyperparameters. Week 8 showed a large, unexplained sensitivity of Safe to <code>act_min_update</code> (0.3 vs 0.8), which controls which rules learn. Our own 2-D generator is not from River, and streams are 5,000 samples instead of the paper's 20,000.</li>
-<li><b>Fidelity.</b> The code differs from the paper (class histograms instead of damped RLS, ignored arguments, merges that never happen, a PA rule-deletion bug). We state these differences instead of repairing the baseline.</li>
+<li><b>Prior shift inside the drift.</b> Agrawal 0→1 and SEA 8→7 also change the class balance, so the pre-drift accuracy level can be unreachable after the drift. We therefore also report recovery relative to the model's own final level.</li>
+<li><b>Fidelity and budget mechanics.</b> The code differs from the paper: class histograms instead of damped RLS, ignored arguments, and merges that never happen. Under the 5-rule budget the least-supported rule (usually the newest) is deleted, so rules for the new concept cannot survive; rule turnover in stable periods is 0. PA has a rule-deletion bug. We report these as code behaviour and do not repair the baseline.</li>
 </ul>
 
 <h2>8. Remaining work before the final paper</h2>
 <ul>
 <li>Mechanism test: repeat the oracle policies with rules that fire more locally (<code>act_min_update</code> 0.8 and a sweep), to test whether forgetting starts to matter once the vote stops collapsing to the prior.</li>
 <li>Extend to the paper's stream length (20,000) for the 5-rule variants, and consider 20 seeds for power.</li>
-<li>Recovery-time analysis (censored at stream end), discussion of Elec2, related work (incl. Lu et al., 2019), verification of every reference, AI-use statement, and the guide's repository layout (src/, experiments/configs/).</li>
+<li>Recovery-time analysis (censored at stream end), one exported rule before and after a drift as an interpretability example, discussion of Elec2, and related work (incl. Lu et al., 2019).</li>
+<li><b>M9 (3–4 Dec):</b> IEEE paper in Overleaf, with method, protocol, results, limitations and the AI-use statement, and every reference verified. <b>M10:</b> final package (code snapshot, preserved baseline, README, PROTOCOL.md, seeds, result CSVs and figures, in the guide's repository layout).</li>
 </ul>
 <p class="cap">Code, protocol (with dated deviations log), results and tests: private group repository (<code>t13/</code>). Parts of the experiment code were drafted with an AI assistant and reviewed and tested by the group; this will be disclosed in the AI-use statement.</p>
 
