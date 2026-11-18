@@ -38,10 +38,11 @@ Full protocol ≈ 25–35 min per shard on a laptop (the three shards can run in
   `stream_backend` / `adwin_backend` columns record which was used. Final results should be produced with River.
 - PA is run uncapped: with a binding `max_rules`, the pinned PA code deletes rules without realigning W rows.
 
-## Preliminary results (M8)
-`results/runs_all.csv` (480 runs), `summary_mean*.csv`, `wilcoxon_holm.csv`, `figures/fig1_windowed_accuracy.png`
-(made by `make_figure.py`). Produced without River (NumPy stream generators, fallback ADWIN) and with the pinned
-model defaults + max_rules=5 — re-run with River and the repository's published configuration for the paper.
+## Results (M8)
+`results/runs_all.csv` (600 runs: 5 streams × 10 seeds × 12 variants), `summary_mean*.csv`, `wilcoxon_holm.csv`
+(Wilcoxon + Holm + bootstrap CIs), `table1_delta_acc.md`, `table2_mechanism.md`, `table3_control_runtime.md`,
+`figures/fig1_windowed_accuracy.png`, and `elec2/` (descriptive + provenance). Produced with River 0.27.0 and the
+repository's published configuration; see `docs/t13-status-and-gaps.md` for the findings.
 
 ## AI use
 Parts of this package (experiment code, analysis scripts) were drafted with an AI assistant and must be
