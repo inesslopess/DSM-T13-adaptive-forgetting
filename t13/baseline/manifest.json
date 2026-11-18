@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/pdecampossouza/UnimNeuron-EvolvingNF",
+  "commit": "668ab69fa7cf121a4be3bda4432b95cbc51c3447",
+  "files": {
+    "ENF_UnimNeuron_Safe.py": {
+      "sha256": "6fefb59646d5c1da1811ce630cfb5feb777d26727b92926f2ecb48361e68284e",
+      "git_blob_sha": "a2ab8eb3c36249eb6c3cdd1cbc92db25c9fad532"
+    },
+    "ENF_UnimNeuron_PA.py": {
+      "sha256": "72dd47df9a8e8358ed39eb019ae09c0ee7a92fe86a1f26c57e79e0670848b90a",
+      "git_blob_sha": "beff64f036e020215e59ffae4524d168524720e2"
+    },
+    "README.md": {
+      "sha256": "896cfdc5dcc02c0efcfde3c467701185534b616fcec7cc826dc2b9ecbbd757cb",
+      "git_blob_sha": "4124e037eeac703b6e9d47b6c81c1135bc6af415"
+    },
+    "LICENSE": {
+      "sha256": "6e24c95d929789f00135c15269907428bebf23742c4dffaf8100854d4874f502",
+      "git_blob_sha": "a10cdb700d7537d1f71e98efa494e6060a09b8de"
+    }
+  }
+}
