@@ -26,6 +26,7 @@ python run_experiments.py --tag A --streams agrawal_abrupt sea_abrupt
 python run_experiments.py --tag B --streams agrawal_gradual twod_abrupt
 python run_experiments.py --tag C --streams cda_stationary
 python analyse.py && python make_tables.py && python make_figure.py
+python run_elec2.py                         # Elec2, descriptive → results/elec2/
 ```
 Quick check: `python run_experiments.py --seeds 1 --n 3000 --drift 1500 --tag smoke`.
 Full protocol ≈ 25–35 min per shard on a laptop (the three shards can run in parallel).
