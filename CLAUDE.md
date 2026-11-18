@@ -7,7 +7,7 @@ compared with the published fixed `forget_counts = 0.99`, without lowering stabl
 ## Where things are
 - Repo root = upstream clone (pdecampossouza/UnimNeuron-EvolvingNF). Our work lives in `t13/`.
 - Remotes: `origin` = team repo github.com/inesslopess/DSM-T13-adaptive-forgetting (private);
-  `upstream` = professor's repo (push disabled). Work branch `t13`; `main` = upstream code.
+  `upstream` = professor's repo (push disabled). Single branch `main` (upstream history + our commits).
 - Read first: `t13/PROTOCOL.md` (frozen M6 protocol), `t13/docs/t13-status-and-gaps.md` (findings + open gaps = task list),
   `t13/docs/baseline-code-audit.md` (what the baseline code really does), `t13/HANDOFF_PROMPT.md` (task order).
 - Code: `t13/t13/{core,metrics,streams}.py`, `t13/run_experiments.py`, `t13/analyse.py`, `t13/make_figure.py`.
