@@ -1,0 +1,4 @@
+# Keep the hash-checked baseline copies byte-identical on every OS:
+# no line-ending conversion, otherwise their SHA-256 changes on Windows checkouts.
+baseline/*.py -text
+baseline/manifest.json -text
