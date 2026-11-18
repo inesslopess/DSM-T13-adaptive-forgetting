@@ -45,36 +45,40 @@ def _new_concept_mask(n, drift_at, kind, width, rng):
 # --------------------------------------------------------------------------
 
 def _agrawal_numpy(n, rng):
+    # Same feature distributions as river.datasets.synth.Agrawal (different RNG).
     salary = rng.uniform(20000, 150000, n)
     commission = np.where(salary >= 75000, 0.0, rng.uniform(10000, 75000, n))
     age = rng.integers(20, 81, n).astype(float)
     elevel = rng.integers(0, 5, n).astype(float)
     car = rng.integers(1, 21, n).astype(float)
     zipcode = rng.integers(0, 9, n).astype(float)
-    hvalue = (9.0 - zipcode) * 100000.0 * (0.5 + rng.random(n))
+    hvalue = (8.0 - zipcode) * 100000.0 * (0.5 + rng.random(n))
     hyears = rng.integers(1, 31, n).astype(float)
     loan = rng.uniform(0, 500000, n)
     return np.column_stack([salary, commission, age, elevel, car, zipcode, hvalue, hyears, loan])
 
 
+# River numbers the Agrawal functions from 0: function 0 = age only,
+# function 1 = age + salary, function 2 = age + education level. Labels follow
+# River's convention (1 = the condition holds).
+
 def _agrawal_f0(X):
     age = X[:, 2]
-    return np.where((age < 40) | (age >= 60), 0, 1)
+    return ((age < 40) | (age >= 60)).astype(int)
 
 
-def _agrawal_f2(X):
+def _agrawal_f1(X):
     salary, age = X[:, 0], X[:, 2]
-    y = np.ones(len(X), dtype=int)
     a = age < 40
     b = (age >= 40) & (age < 60)
     c = age >= 60
-    y[a & (salary >= 50000) & (salary <= 100000)] = 0
-    y[b & (salary >= 75000) & (salary <= 125000)] = 0
-    y[c & (salary >= 25000) & (salary <= 75000)] = 0
-    return y
+    y = (a & (salary >= 50000) & (salary <= 100000)) | \
+        (b & (salary >= 75000) & (salary <= 125000)) | \
+        (c & (salary >= 25000) & (salary <= 75000))
+    return y.astype(int)
 
 
-def agrawal(n=5000, drift_at=2500, kind="abrupt", width=500, seed=0, f_old=0, f_new=2) -> Stream:
+def agrawal(n=5000, drift_at=2500, kind="abrupt", width=500, seed=0, f_old=0, f_new=1) -> Stream:
     rng = np.random.default_rng(seed)
     mask = _new_concept_mask(n, drift_at, kind, width, rng)
     if RIVER:
@@ -86,10 +90,10 @@ def agrawal(n=5000, drift_at=2500, kind="abrupt", width=500, seed=0, f_old=0, f_
             x, yy = next(g_new) if m else next(g_old)
             X.append(list(x.values())); y.append(int(yy))
         return Stream(f"agrawal_{kind}", np.asarray(X, float), np.asarray(y, int), drift_at, "river")
-    if (f_old, f_new) != (0, 2):
-        raise NotImplementedError("NumPy fallback implements Agrawal functions 0 and 2 only")
+    if (f_old, f_new) != (0, 1):
+        raise NotImplementedError("NumPy fallback implements Agrawal functions 0 and 1 only")
     X = _agrawal_numpy(n, rng)
-    y = np.where(mask, _agrawal_f2(X), _agrawal_f0(X))
+    y = np.where(mask, _agrawal_f1(X), _agrawal_f0(X))
     return Stream(f"agrawal_{kind}", X, y.astype(int), drift_at, "numpy-fallback")
 
 

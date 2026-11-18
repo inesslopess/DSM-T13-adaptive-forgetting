@@ -9,7 +9,7 @@ import pandas as pd
 R = Path(__file__).resolve().parent / "results"
 runs = pd.read_csv(R / "runs_all.csv")
 panels = [
-    ("agrawal_abrupt", "(a) Agrawal 0→2, abrupt — 5-rule Safe",
+    ("agrawal_abrupt", "(a) Agrawal 0→1, abrupt — 5-rule Safe",
      [("S5_base_0.99", "Safe baseline (λ=0.99)", "#444444", "-"),
       ("S5_fixed_0.90", "fixed λ=0.90", "#999999", "--"),
       ("S5_oracle_2st", "oracle two-state", "#9ecae1", "-"),

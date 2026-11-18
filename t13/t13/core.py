@@ -42,12 +42,19 @@ sys.path.insert(0, str(BASELINE))
 from ENF_UnimNeuron_Safe import EvolvingNeuroFuzzyUnimSafe  # noqa: E402
 from ENF_UnimNeuron_PA import EvolvingNeuroFuzzyUnimPA  # noqa: E402
 
-# Configuration used for every Safe/PA run. Replace with the repository's
-# published configuration if it differs (one place to change).
-SAFE_CONFIG = dict(max_rules=5, e=0.5, alpha_add=0.3, tau_merge=0.7, act_min_update=0.3,
+# Configuration used for every Safe/PA run = the repository's published
+# configuration (exp_sota_comparison.py / exp_ablation.py), restricted to the
+# arguments the model code actually reads. The published scripts also pass
+# safe_threshold, min_firing_for_update, drift_sensitivity (Safe) and use_PA_I,
+# margin_threshold, decay_rate (PA); the constructors swallow them in **kwargs
+# and never read them, so they are omitted here (no effect on predictions).
+# Published differences from the defaults: Safe tau_merge=0.62 (no effect: merges
+# need support >= 10 and a new rule has support 1) and PA C=0.25.
+# PA stays uncapped (max_rules=None) instead of the published 5: W-row bug.
+SAFE_CONFIG = dict(max_rules=5, e=0.5, alpha_add=0.3, tau_merge=0.62, act_min_update=0.3,
                    dist_safe_factor=3.0, forget_counts=0.99, min_rules_for_merge=5,
                    min_support_for_merge=10, buffer_size_separability=200)
-PA_CONFIG = dict(max_rules=None, e=0.5, act_min_update=0.3, dist_safe_factor=3.0, C=1.0)
+PA_CONFIG = dict(max_rules=None, e=0.5, act_min_update=0.3, dist_safe_factor=3.0, C=0.25)
 
 
 # --------------------------------------------------------------------------

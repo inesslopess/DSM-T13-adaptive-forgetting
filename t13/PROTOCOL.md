@@ -7,7 +7,7 @@ Nothing below is changed after results are seen. Any later change is logged in "
 
 ## 1. Baseline
 - `ENF_UnimNeuron_Safe.py` from the course repository, commit `668ab69f…`, imported **unchanged** (SHA-256 checked at every run by `t13.core.verify_baseline`).
-- Configuration (`t13/core.py: SAFE_CONFIG`): max_rules=5, e=0.5, act_min_update=0.3, dist_safe_factor=3.0, forget_counts=0.99, tau_merge=0.7, min_rules_for_merge=5, min_support_for_merge=10, buffer_size_separability=200. **To confirm against the repository's published configuration** (M5 check (ii)); if it differs, the repository values replace these before the final runs.
+- Configuration (`t13/core.py: SAFE_CONFIG`) = the repository's published configuration (`exp_sota_comparison.py`, `exp_ablation.py`), confirmed 18 Nov (see Deviations): max_rules=5, e=0.5, act_min_update=0.3, dist_safe_factor=3.0, forget_counts=0.99, tau_merge=0.62, min_rules_for_merge=5, min_support_for_merge=10, buffer_size_separability=200. PA reference (`PA_CONFIG`): C=0.25, uncapped.
 
 ## 2. Variants (all policies act from outside the model)
 | ID | Model | Policy | Trigger |
@@ -21,12 +21,12 @@ Nothing below is changed after results are seen. Any later change is logged in "
 | PA_uncapped | ENF-UnimPA, uncapped | — | reference (uncapped because of the PA budget/W-row bug) |
 
 ## 3. Streams (one drift, n=5,000, drift at t=2,500)
-- `agrawal_abrupt`: Agrawal function 0 → 2, abrupt.
+- `agrawal_abrupt`: Agrawal function 0 → 1 in River's numbering (age only → age + salary), abrupt. (Written "0 → 2" in M5/M6 using 1-based paper numbering; see Deviations.)
 - `agrawal_gradual`: same, sigmoid transition, width 500.
 - `sea_abrupt`: SEA θ=8 → θ=7, noise 0 (unequal class sizes).
 - `twod_abrupt`: 2-D Gaussian inputs, linear boundary rotates (Week 9 concept family), 2% label noise.
 - Backend: River when installed; otherwise the NumPy re-implementation in `t13/streams.py` (recorded per run). **Final runs use River.**
-- Paper's ConceptDrift_Agrawal and Elec2: added after M5 checks (i)–(iii); Elec2 descriptive only.
+- Paper's ConceptDrift_Agrawal and Elec2: added after M5 checks (i)–(iii); Elec2 descriptive only. Check (i) result: ConceptDrift_Agrawal has **no concept change** (both sub-streams use function 0; only the seed differs) → stationary control only.
 
 ## 4. Stream order, preprocessing, warm-up
 - Chronological order; no shuffling.
@@ -51,4 +51,8 @@ Per run: stable segment, [2,000, 2,500), [2,500, 3,000), [4,500, 5,000); windowe
 Paired Wilcoxon signed-rank test across the 10 seeds, each variant vs. its own baseline (S5_base_0.99 or SU_base_0.99), per stream and metric (acc, acc_stable, acc_post500, drop); Holm correction within each metric × baseline family (all streams and variants of that family together, e.g. 24 tests for the five-rule family); mean ± std and median paired differences reported. α = 0.05.
 
 ## Deviations log
+- 18 Nov (before the River runs) — **published configuration** (M5 check ii). The published scripts build Safe with `max_rules=5, safe_threshold=0.07, min_firing_for_update=0.05, tau_merge=0.62, drift_sensitivity=0.35` and PA with `max_rules=5, C=0.25, use_PA_I=True, margin_threshold=0.8, decay_rate=1e-2, tau_merge=0.68`. Both constructors end in `**kwargs` that is never read, so `safe_threshold`, `min_firing_for_update`, `drift_sensitivity`, `use_PA_I`, `margin_threshold`, `decay_rate` are silently ignored: **`drift_sensitivity` is not active** in the repository implementation. Changes: Safe `tau_merge` 0.70 → 0.62 (verified to give identical predictions on all four streams, capped and uncapped, because merges need support ≥ 10); PA `C` 1.0 → 0.25 (changes PA predictions). PA stays uncapped (W-row bug).
+- 18 Nov — **Agrawal function numbering.** River numbers Agrawal functions from 0 (0 = age; 1 = age + salary; 2 = age + education level). Our M5/M6 "0 → 2" and the NumPy fallback meant the age + salary function, i.e. River **0 → 1**; the fallback also had labels inverted (accuracy-invariant) and `hvalue` used (9 − zipcode) instead of River's (8 − zipcode). We keep the concept that the preliminary results used (River 0 → 1) and fixed the fallback to match River exactly (100% label agreement checked). Running River with function 2 would have silently changed the experiment.
+- 18 Nov — **Preprocessing** (not a change, recorded for transparency): the published scripts min-max scale on the whole stream (uses future information). We keep warm-up-only scaling, as frozen in §4.
+- 18 Nov — **Check (i):** ConceptDrift_Agrawal (`Agrawal(seed=1)` → `Agrawal(seed=2)`, both function 0): all 20,000 labels follow function 0; class-1 rate 0.678 before vs 0.670 after. No real concept change → used only as a stationary control.
 - 18 Nov: recovery is searched after the post-drift minimum (the first definition counted the still-pre-drift rolling window as recovery). Secondary "recovery to own final level" added because concepts with different class priors have different reachable accuracy. Both decided before full results.

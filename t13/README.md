@@ -5,7 +5,7 @@ Experiment package for the M6 protocol and M8 progress report.
 ## Layout
 ```
 baseline/            unchanged ENF_UnimNeuron_Safe.py, ENF_UnimNeuron_PA.py + manifest.json (SHA-256)
-t13/streams.py       Agrawal (0→2, abrupt/gradual), SEA (θ 8→7), 2-D stream; River if installed
+t13/streams.py       Agrawal (River functions 0→1, abrupt/gradual), SEA (θ 8→7), 2-D stream; River if installed
 t13/core.py          baseline hash check, SAFE_CONFIG, forgetting policies, oracle/ADWIN triggers, prequential runner
 t13/metrics.py       frozen metric definitions (windowed accuracy, drop, recovery, gate, diagnostics)
 run_experiments.py   streams × seeds × variants → results/runs_<tag>.csv, rolling_*.csv, manifest_<tag>.json
