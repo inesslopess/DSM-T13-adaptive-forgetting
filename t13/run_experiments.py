@@ -49,12 +49,18 @@ def main():
         "numpy": np.__version__, "pandas": pd.__version__, "variants": args.variants, "streams": args.streams,
     }
     rows, rolls = [], {}
+    # Per-sample record of every run (labels, predictions, alarms), so any window
+    # or alignment can be recomputed later without re-running the models.
+    per_sample = {}
     t_start = time.time()
     for sname in args.streams:
         for seed in range(args.seeds):
             stream = STREAMS[sname](seed, args.n, args.drift)
+            per_sample[f"y__{sname}__{seed}"] = stream.y.astype(np.int8)
             for v in args.variants:
                 res = run_one(stream, v, warmup=args.warmup)
+                per_sample[f"pred__{sname}__{seed}__{v}"] = res["pred"].astype(np.int8)
+                per_sample[f"alarms__{sname}__{seed}__{v}"] = np.asarray(res["alarms"], np.int32)
                 summary, roll = summarise(res, stream.drift_at, args.warmup)
                 rows.append({"stream": sname, "seed": seed, "variant": v,
                              "stream_backend": stream.backend, "adwin_backend": res["adwin_backend"],
@@ -63,6 +69,7 @@ def main():
             print(f"{sname} seed {seed} done ({time.time() - t_start:.0f}s)", flush=True)
     df = pd.DataFrame(rows)
     df.to_csv(OUT / f"runs{tag}.csv", index=False)
+    np.savez_compressed(OUT / f"per_sample{tag}.npz", **per_sample)
     for sname in args.streams:
         frame = pd.DataFrame({v: np.nanmean(np.vstack(rolls[(sname, v)]), 0) for v in args.variants})
         frame.insert(0, "t", np.arange(args.warmup, args.warmup + len(frame)))
