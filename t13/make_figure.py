@@ -20,7 +20,7 @@ panels = [
       ("SU_oracle_reset", "Safe uncapped, oracle reset", "#2171b5", "-"),
       ("PA_uncapped", "PA uncapped (same antecedents)", "#e6550d", "-")]),
 ]
-fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.6), sharey=True)
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.7), sharey=True)
 for ax, (s, title, series) in zip(axes, panels):
     roll = pd.read_csv(next(R.glob(f"rolling_{s}_*.csv")))
     for z, (v, lab, col, ls) in enumerate(series):
@@ -31,14 +31,13 @@ for ax, (s, title, series) in zip(axes, panels):
     ax.hlines(pre_maj, 200, 2500, colors="#888888", linestyles=":", lw=1)
     ax.hlines(post_maj, 2500, 5000, colors="#888888", linestyles=":", lw=1)
     ax.axvline(2500, color="black", lw=0.8)
-    ax.text(2540, 0.86, "drift", fontsize=8)
-    ax.set_title(title, fontsize=9.5, loc="left")
-    ax.set_xlabel("sample", fontsize=9)
+    ax.text(2540, 0.86, "drift", fontsize=10)
+    ax.set_title(title, fontsize=11.5, loc="left")
+    ax.set_xlabel("sample", fontsize=11)
     ax.set_ylim(0.30, 0.90); ax.set_xlim(200, 5000)
-    ax.grid(alpha=0.2); ax.tick_params(labelsize=8)
-    ax.legend(fontsize=7, loc="lower right", frameon=False, ncol=1)
-axes[0].set_ylabel("windowed accuracy (last 200)", fontsize=9)
-fig.text(0.01, 0.005, "Mean of 10 stream seeds. Dotted grey = majority-class rate before / after the drift.", fontsize=7.5, color="#555555")
-fig.tight_layout(rect=(0, 0.04, 1, 1))
+    ax.grid(alpha=0.2); ax.tick_params(labelsize=10)
+    ax.legend(fontsize=9, loc="lower right", frameon=False, ncol=1)
+axes[0].set_ylabel("windowed accuracy (last 200)", fontsize=11)
+fig.tight_layout()
 fig.savefig(R / "figures" / "fig1_windowed_accuracy.png", dpi=220)
 print("ok")
