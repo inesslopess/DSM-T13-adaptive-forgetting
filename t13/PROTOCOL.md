@@ -21,7 +21,7 @@ Nothing below is changed after results are seen. Any later change is logged in "
 | PA_uncapped | ENF-UnimPA, uncapped | — | reference (uncapped because of the PA budget/W-row bug) |
 
 ## 3. Streams (one drift, n=5,000, drift at t=2,500)
-- `agrawal_abrupt`: Agrawal function 0 → 1 in River's numbering (age only → age + salary), abrupt. (Written "0 → 2" in M5/M6 using 1-based paper numbering; see Deviations.)
+- `agrawal_abrupt`: Agrawal function 0 → 1 in River's numbering (age only → age + salary), abrupt. (Written "0 → 2" in M5/M6; see Deviations, 18 and 19 Nov.)
 - `agrawal_gradual`: same, sigmoid transition, width 500.
 - `sea_abrupt`: SEA θ=8 → θ=7, noise 0 (unequal class sizes).
 - `twod_abrupt`: 2-D Gaussian inputs, linear boundary rotates (Week 9 concept family), 2% label noise.
@@ -63,3 +63,4 @@ Paired Wilcoxon signed-rank test across the 10 seeds, each variant vs. its own b
 - 18 Nov (before the Elec2 run) — **Elec2 design** (`run_elec2.py`, descriptive only, M5 §9): first 10,000 rows of `river.datasets.Elec2` in original order (the paper's `complete` length), all 8 features as in `exp_sota_comparison.py`, warm-up scaling as §4. One run (a real stream has one order; the models are deterministic), so no seeds and no significance tests. No known drift point → variants without the oracle: S5 base/fixed 0.95/fixed 0.90/ADWIN two-state/ADWIN reset, SU base/fixed 0.90, PA. A no-change predictor (previous label) is reported as the standard Elec2 reference. Provenance (URL, SHA-256) in `results/elec2/PROVENANCE.md`.
 - 18 Nov — **Check (i):** ConceptDrift_Agrawal (`Agrawal(seed=1)` → `Agrawal(seed=2)`, both function 0): all 20,000 labels follow function 0; class-1 rate 0.678 before vs 0.670 after. No real concept change → used only as a stationary control.
 - 18 Nov: recovery is searched after the post-drift minimum (the first definition counted the still-pre-drift rolling window as recovery). Secondary "recovery to own final level" added because concepts with different class priors have different reachable accuracy. Both decided before full results.
+- 19 Nov — **Correction to the 18 Nov Agrawal entry** (wording only, no change to any run). The old code numbered functions from 0 like River (`f_old=0, f_new=2`), so "1-based numbering" was an inaccurate explanation. What happened: the NumPy fallback that produced the M5/M6 preliminary results implemented the age + salary rule under the name `_agrawal_f2`, i.e. a mislabelled River function 1. We kept that concept (River 0 → 1); River's function 2 (age + education level) was never run.
