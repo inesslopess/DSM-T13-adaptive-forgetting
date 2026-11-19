@@ -190,4 +190,18 @@ F = (g[g.variant.str.startswith("SU_") | (g.variant == "PA_uncapped")]
      .groupby("variant")[["acc_pre500", "acc_post500", "acc_last500"]].mean().reset_index())
 F.to_csv(OUT / "F_twod_uncapped.csv", index=False)
 md_table(F, "F_twod_uncapped.md", "2-D stream: uncapped Safe under every policy and PA (mean of 10 seeds).")
+# ---------------------------------------------------------------- G. mean-difference CI (2nd review, 19 Nov)
+# Table 1 reports the MEAN paired difference; analyse.py's CI is for the MEDIAN. Give both for the headline result.
+rng = np.random.default_rng(0)
+rows = []
+for base, v in [("S5_base_0.99", "S5_oracle_reset"), ("SU_base_0.99", "SU_oracle_reset")]:
+    g = runs[runs.stream == "agrawal_abrupt"].set_index(["variant", "seed"]).acc_post500
+    d = 100 * (g[v] - g[base]).to_numpy()
+    m = d[rng.integers(0, len(d), (10_000, len(d)))].mean(1)
+    rows.append({"variant": v, "mean_diff_pts": d.mean(), "mean_ci_lo": np.quantile(m, 0.025),
+                 "mean_ci_hi": np.quantile(m, 0.975), "median_diff_pts": float(np.median(d))})
+G = pd.DataFrame(rows)
+G.to_csv(OUT / "G_mean_ci.csv", index=False)
+md_table(G, "G_mean_ci.md", "Agrawal abrupt, early post-drift accuracy: mean paired difference with a percentile-bootstrap "
+         "95% CI of the mean (10,000 resamples of the 10 seed differences, RNG seed 0).")
 print("\nreview analyses done")
