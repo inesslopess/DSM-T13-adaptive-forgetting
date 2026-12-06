@@ -1,0 +1,253 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% COURSE-GUIDE: The class line above is the official IEEE conference mode.
+% COURSE-GUIDE: Do not add geometry, change margins, change columns, or redefine IEEE fonts/spacing.
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+% ============================================================
+% COURSE-GUIDE: TITLE AND AUTHORS
+% ============================================================
+% COURSE-GUIDE: Replace the title with a concise description of your research question.
+% COURSE-GUIDE: Avoid claiming "superior", "best", or "novel" in the title unless the evidence/literature truly supports it.
+\title{DELETE BEFORE SUBMISSION: Your Project Paper Title}
+
+% COURSE-GUIDE: For groups of 4 students, delete Student 5. Add emails/ORCIDs only if required.
+% COURSE-GUIDE: If a target conference later gives different author-block instructions, follow that venue.
+\author{
+\IEEEauthorblockN{Student 1, Student 2, Student 3, Student 4, Student 5}
+\IEEEauthorblockA{\textit{NOVA Information Management School (NOVA IMS)} \\
+Universidade NOVA de Lisboa \\
+Lisbon, Portugal \\
+student1@email.example, student2@email.example}
+}
+
+\maketitle
+
+% ============================================================
+% COURSE-GUIDE: ABSTRACT
+% ============================================================
+% COURSE-GUIDE: Write the abstract LAST, after Results and Conclusions are stable.
+% COURSE-GUIDE: It should contain, compactly:
+% COURSE-GUIDE: (1) problem/context, (2) gap or RQ, (3) investigation/method,
+% COURSE-GUIDE: (4) experimental setting, (5) principal result, (6) significance.
+% COURSE-GUIDE: Avoid vague phrases such as "excellent results"; report the central evidence.
+\begin{abstract}
+\textbf{DELETE BEFORE SUBMISSION:} Replace this paragraph with a self-contained abstract summarizing the problem, research question, method or investigation, experimental setting, principal finding, and significance.
+\end{abstract}
+
+% ============================================================
+% COURSE-GUIDE: KEYWORDS
+% ============================================================
+% COURSE-GUIDE: Choose specific searchable terms that represent your study.
+\begin{IEEEkeywords}
+data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE BEFORE SUBMISSION
+\end{IEEEkeywords}
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+% COURSE-GUIDE: Recommended paragraph logic:
+% COURSE-GUIDE: P1 - broader context and why the problem matters.
+% COURSE-GUIDE: P2 - concrete limitation/phenomenon.
+% COURSE-GUIDE: P3 - research gap and why it matters.
+% COURSE-GUIDE: P4 - explicit research question + investigation.
+% COURSE-GUIDE: P5 - contributions (and optional one-sentence paper organization).
+% COURSE-GUIDE: Do not turn the Introduction into the full literature review.
+% COURSE-GUIDE: Do not claim experimental superiority before showing evidence.
+
+\textbf{DELETE BEFORE SUBMISSION:} Data streams require learning systems that process observations sequentially under resource constraints and potentially changing distributions \cite{babcock2002models,gama2012survey}. Replace this placeholder with the real motivation for your topic, narrow it to the concrete research gap, state the research question, and summarize your contributions.
+
+% COURSE-GUIDE: A contribution list can be useful. Example structure (leave as comments, do not copy mechanically):
+% COURSE-GUIDE: - We investigate [specific unanswered question].
+% COURSE-GUIDE: - We propose/implement/analyse [specific intervention or characterization].
+% COURSE-GUIDE: - We evaluate it under [protocol] using [streams/baselines/metrics].
+% COURSE-GUIDE: - We provide evidence about [performance/compactness/stability/interpretability/etc.].
+
+% ============================================================
+\section{Background and Related Work}
+% ============================================================
+% COURSE-GUIDE: Background = concepts the reader needs to understand your paper.
+% COURSE-GUIDE: Related Work = what prior research has attempted around your RQ.
+% COURSE-GUIDE: This is NOT a dissertation-scale review. Keep only literature that supports the scientific story.
+% COURSE-GUIDE: End the section by identifying what remains unresolved and why your RQ follows.
+
+\subsection{Data Stream Mining and Online Learning}
+% COURSE-GUIDE: Keep/adapt/delete this subsection depending on your topic.
+% COURSE-GUIDE: Define only stream concepts that are actually needed (e.g., one-pass learning, prequential evaluation, drift).
+\textbf{DELETE BEFORE SUBMISSION:} Replace this text with the minimum stream-learning background required to understand your experiments. Foundational stream-mining references include \cite{domingos2000mining,gama2012survey}.
+
+\subsection{Evolving Neuro-Fuzzy Systems and UnimNeuron}
+% COURSE-GUIDE: Explain only the parts of the baseline architecture needed by your topic.
+% COURSE-GUIDE: The reader should understand what a rule/cloud is, how the baseline evolves, and the relevant UnimNeuron mechanism.
+\textbf{DELETE BEFORE SUBMISSION:} Summarize the relevant evolving neuro-fuzzy and UnimNeuron concepts, citing the published baseline \cite{souza2026unimneuron}. Do not present your group's changes as if they belonged to the original paper.
+
+\subsection{Topic-Specific Related Work}
+% COURSE-GUIDE: Use the Expanded Research Topics Catalogue as the STARTING reading map.
+% COURSE-GUIDE: Organize papers by mechanisms/ideas rather than "Paper A..., Paper B..., Paper C...".
+% COURSE-GUIDE: Conclude with the unresolved question your project addresses.
+\textbf{DELETE BEFORE SUBMISSION:} Synthesize the literature directly connected to your topic (for example pruning, drift detection, adaptive aggregation, anomalies, imbalance, or interpretability), then state the remaining gap.
+
+% ============================================================
+\section{Baseline and Proposed Approach}
+% ============================================================
+% COURSE-GUIDE: The reader must be able to distinguish:
+% COURSE-GUIDE: (A) what the published baseline already does,
+% COURSE-GUIDE: (B) what limitation/question motivates your project,
+% COURSE-GUIDE: (C) exactly what your group changed, added, measured, or tested.
+
+\subsection{Baseline Architecture}
+% COURSE-GUIDE: Describe only baseline components relevant to the RQ.
+% COURSE-GUIDE: Cite the original paper/repository as appropriate.
+\textbf{DELETE BEFORE SUBMISSION:} Describe the baseline mechanism that your work builds on. Include equations, pseudocode, or a diagram only when they materially improve understanding or reproducibility.
+
+\subsection{Research Motivation and Limitation}
+% COURSE-GUIDE: State the specific baseline choice or unanswered phenomenon motivating the investigation.
+\textbf{DELETE BEFORE SUBMISSION:} Explain precisely what remains uncertain, limited, untested, or potentially improvable in the baseline for your chosen topic.
+
+\subsection{Proposed Extension or Investigation}
+% COURSE-GUIDE: Define what state is stored, when adaptation is triggered, new parameters, and what remains unchanged.
+% COURSE-GUIDE: If this is an analysis-only project, explain the new experimental characterization instead of inventing an architectural modification.
+\textbf{DELETE BEFORE SUBMISSION:} Present your extension or investigation precisely enough that another researcher could reproduce it.
+
+% ============================================================
+\section{Experimental Setup}
+% ============================================================
+% COURSE-GUIDE: This section should make a FAIR comparison reproducible.
+% COURSE-GUIDE: In stream mining, temporal order and evaluation protocol are part of the method.
+
+\subsection{Datasets and Streams}
+% COURSE-GUIDE: Report source/provenance, sample count, features/classes, temporal order, preprocessing, and whether data are live or replayed.
+\textbf{DELETE BEFORE SUBMISSION:} Describe the streams used and why they are appropriate for the research question.
+
+% COURSE-GUIDE: Optional dataset summary table. Replace with real values or delete.
+\begin{table}[htbp]
+\caption{DELETE BEFORE SUBMISSION: Example Dataset Summary (Dummy Values)}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Stream & Samples & Features & Classes \\
+\midrule
+Dummy-A & 1000 & 5 & 2 \\
+Dummy-B & 2000 & 8 & 3 \\
+\bottomrule
+\end{tabular}
+\label{tab:dummy_datasets}
+\end{table}
+
+\subsection{Evaluation Protocol}
+% COURSE-GUIDE: Explain test-then-train/prequential order when applicable.
+% COURSE-GUIDE: State warm-up, delayed labels, windowed metrics, drift markers, or other choices if used.
+\textbf{DELETE BEFORE SUBMISSION:} Define the exact observation-by-observation evaluation sequence and any protocol-specific settings.
+
+\subsection{Baselines}
+% COURSE-GUIDE: At minimum include the original baseline that you modify/analyse.
+% COURSE-GUIDE: All compared methods must see the same observations in the same order under the same metric definitions.
+\textbf{DELETE BEFORE SUBMISSION:} Identify the comparison methods and explain why each baseline is scientifically relevant.
+
+\subsection{Metrics}
+% COURSE-GUIDE: Select metrics that answer the RQ: predictive, structural, drift, interpretability, runtime/memory, etc.
+\textbf{DELETE BEFORE SUBMISSION:} Define the metrics and, when not standard, give the formula or exact implementation.
+
+\subsection{Implementation and Reproducibility Details}
+% COURSE-GUIDE: Report repository/version, packages, important hyperparameters, seeds/repetitions, and hardware when relevant.
+% COURSE-GUIDE: Do not hide parameter choices in source code only.
+\textbf{DELETE BEFORE SUBMISSION:} Record the settings needed to reproduce your experiments.
+
+% COURSE-GUIDE: Optional hyperparameter table. Replace or delete.
+\begin{table}[htbp]
+\caption{DELETE BEFORE SUBMISSION: Example Hyperparameter Table}
+\centering
+\begin{tabular}{ll}
+\toprule
+Parameter & Value / Selection Rule \\
+\midrule
+Dummy threshold & 0.50 \\
+Random seeds & 1, 2, 3 \\
+\bottomrule
+\end{tabular}
+\label{tab:dummy_hyperparameters}
+\end{table}
+
+% ============================================================
+\section{Results and Discussion}
+% ============================================================
+% COURSE-GUIDE: RESULTS = what happened. DISCUSSION = why it may have happened.
+% COURSE-GUIDE: Every major figure/table should answer an RQ, hypothesis, or methodological claim.
+% COURSE-GUIDE: Negative results are valid when the experiment is rigorous.
+% COURSE-GUIDE: Do not use causal language unless the design supports causal inference.
+% COURSE-GUIDE: The subsections below are a menu; combine/remove them when scientifically justified.
+
+\subsection{Predictive Performance}
+\textbf{DELETE BEFORE SUBMISSION:} Report the predictive evidence that directly addresses the research question. Do not describe every number in a table; emphasize relevant patterns and uncertainty.
+
+% COURSE-GUIDE: Example syntax only. The values below are deliberately non-scientific dummy values.
+\begin{table}[htbp]
+\caption{DELETE BEFORE SUBMISSION: Dummy Result Values for LaTeX Syntax Only}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Method & Metric 1 & Metric 2 \\
+\midrule
+Baseline & 0.50 & 10 \\
+Proposed & 0.50 & 10 \\
+\bottomrule
+\end{tabular}
+\label{tab:dummy_results}
+\end{table}
+
+\subsection{Structural and Complexity Analysis}
+% COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
+\textbf{DELETE BEFORE SUBMISSION:} Report structural evidence if it helps answer the RQ. A performance-neutral result may still be important if the model becomes smaller, more stable, faster, or more interpretable.
+
+\subsection{Topic-Specific Analysis}
+% COURSE-GUIDE: Adapt this to drift recovery, anomaly signals, interpretability, imbalance, operator behaviour, etc.
+\textbf{DELETE BEFORE SUBMISSION:} Add the analysis that is unique to your topic and cannot be captured by generic predictive metrics alone.
+
+% COURSE-GUIDE: Example figure syntax using a placeholder box; replace it with an actual exported figure.
+\begin{figure}[htbp]
+\centering
+\fbox{\parbox[c][2.6cm][c]{0.88\columnwidth}{\centering\textbf{DELETE BEFORE SUBMISSION}\\Example figure placeholder.\\Replace with a scientific figure generated from your experiment.}}
+\caption{DELETE BEFORE SUBMISSION: Example caption stating what is shown and under which experimental context.}
+\label{fig:dummy_placeholder}
+\end{figure}
+
+\subsection{Statistical Analysis}
+% COURSE-GUIDE: Include a statistical procedure only when justified by the experimental design.
+% COURSE-GUIDE: Report effect sizes/uncertainty where appropriate; do not equate p-value with practical importance.
+\textbf{DELETE BEFORE SUBMISSION:} Describe and report statistical comparisons if your experiment requires them; otherwise explain why descriptive evidence is sufficient.
+
+\subsection{Discussion}
+% COURSE-GUIDE: Suggested pattern: observation -> mechanism -> literature connection -> trade-off -> limitation.
+% COURSE-GUIDE: Explicitly discuss unexpected and negative results.
+\textbf{DELETE BEFORE SUBMISSION:} Interpret the evidence, connect it to the model mechanisms and related work, discuss trade-offs, and state the limits of generalization.
+
+% ============================================================
+\section{Conclusions and Future Work}
+% ============================================================
+% COURSE-GUIDE: Recommended order: direct answer to RQ -> key evidence -> main limitation/trade-off -> realistic future work.
+% COURSE-GUIDE: Do not introduce new experiments, datasets, citations, or claims here.
+\textbf{DELETE BEFORE SUBMISSION:} Answer the research question directly, summarize the evidence that supports that answer, acknowledge the main limitation, and propose realistic next steps.
+
+% ============================================================
+% COURSE-GUIDE: REFERENCES
+% ============================================================
+% COURSE-GUIDE: The entries below are only a small verified core set.
+% COURSE-GUIDE: Add topic-specific references from Subkit 2 and your literature search.
+% COURSE-GUIDE: Verify every reference manually against an authoritative source.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
