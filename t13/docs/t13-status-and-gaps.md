@@ -1,33 +1,115 @@
-# T13 — status, findings and open gaps (updated 18 Nov 2026, after the River runs)
+# T13 — final findings and open gaps (updated 6 Dec 2026, after the final campaign)
 
-M8 report draft (Claude Doc): https://claude.ai/artifact/FMWDtaCx8ZQfEwRVKY6EoM — deadline Fri 27 Nov 23:59 (export to PDF for Moodle).
+This file is the source for the paper and the slides. Each finding is written as **claim → number → where it comes from**.
+Every number below is produced by a script (`bash make_all.sh` from `t13/` rebuilds all tables and figures from the
+saved runs, byte-identical to the committed files). Definitions: `PROTOCOL.md` §1–8 (frozen M6) and its deviations log
+(18 Nov, 4 Dec, 6 Dec). Claims are conditional on the tested configuration (published ENF-UnimSafe/PA settings,
+River Agrawal/SEA, our 2-D stream, one drift per stream); they do not say adaptive forgetting is useless in general.
 
-## Findings — final protocol runs (River, published configuration)
-Setup: River Agrawal (functions 0→1) / SEA / ADWIN, own 2-D generator, published config (Safe `tau_merge=0.62`, PA `C=0.25`),
-5 streams × 10 seeds × 12 variants = 600 runs (`results/runs_all.csv`), plus Elec2 (descriptive, `results/elec2/`).
-Tables: `results/table1_delta_acc.md`, `table2_mechanism.md`, `table3_control_runtime.md`; Figure 1 `results/figures/fig1_windowed_accuracy.png`.
+Notation: "points" = accuracy percentage points; `*` = Holm p < 0.05; [a, b] = bootstrap 95% CI of the median paired
+difference over seeds. S5 = 5-rule Safe, SU = uncapped Safe, PA = uncapped ENF-UnimPA.
 
-- **Only consistent gain: oracle reset on Agrawal abrupt**, +3.6 pts post-drift accuracy (CI of median [+2.9, +4.7], Holm p=0.047; uncapped +3.5, p=0.023), drop −5.4 pts. Its post-drift accuracy (0.620) ≈ the new concept's majority rate (0.626); the baseline (0.584) is below it.
-- **Fixed λ=0.95** also helps on Agrawal abrupt post-drift (+2.0*), but costs stable-period accuracy (−0.4*) and overall accuracy (−0.7*).
-- **Two-state never helps** and hurts on Agrawal gradual (−2.0*). **ADWIN policies: no significant effect** anywhere. ADWIN: 0 pre-drift alarms on all streams; detects Agrawal abrupt 10/10 (median delay 131), gradual 8/10 (147), SEA 8/10 (1,075), 2-D 1/10.
-- **Fixed λ 0.95/0.90 lower stable-period accuracy** (significant in 5 of 8 five-rule cases, all 4 uncapped λ=0.90 cases) and make rule class probabilities 2.5–4× less stable (cp change 0.033 → 0.086–0.13 per 100 samples; all significant).
-- **Stationary control** (paper's ConceptDrift_Agrawal, no real change): ADWIN 0 false alarms in 10/10 seeds → zero cost; λ=0.90 costs −2.1* pts; a forced unnecessary oracle action costs −1.7* (two-state) / −0.2* (reset) pts in the next 500 samples.
-- **Mechanism (unchanged):** 5-rule Safe = exponentially weighted majority-class predictor (agreement 100% Agrawal and SEA, 92% 2-D; Safe acc = EW-majority acc to 3 decimals on Agrawal/SEA); activation entropy ≥ 0.987; rule purity ≈ majority rate; κ = 0 on SEA; learnability gate passes 0/10 on Agrawal and SEA. Rule turnover in the stable period = 0 (the cap deletes every new rule).
-- **2-D:** uncapped Safe learns (71.6% pre-drift, gate 8/10) but stays ≈60% after the drift under every forgetting policy; PA with the same antecedents goes 67.3% → 78.6% (post-500 → last-500). Limit = the Safe consequent/vote, not the forgetting factor.
-- **Elec2 (descriptive):** faster fixed forgetting helps on real, continuously changing data (Safe 0.590 → 0.699 at λ=0.90); ADWIN two-state 0.624 (9 alarms); reset 0.593; PA 0.798; all below the no-change predictor (0.837).
-- Runtime: Safe 5 rules ≈0.46 ms/sample, uncapped ≈3.3, PA ≈4.3; ADWIN overhead ≈0.002 ms/sample (<0.5%).
+## Answer to the research question
+**No drift-triggered policy shortened ENF-UnimSafe's recovery in our runs.** With ADWIN as the trigger, neither the
+reset nor the two-state policy beat the published fixed λ = 0.99. Only an **oracle** reset (applied exactly at the
+drift) helped, and only on Agrawal abrupt. There it gained +3.5 points over the 500 samples after the drift and
+recovered 34–49 samples sooner, with no stable-period cost. **What limits recovery:**
+(1) at the published 5-rule budget, Safe behaves as an exponentially weighted majority-class predictor, so forgetting
+can only move it toward the new majority rate;
+(2) ADWIN's alarm comes about 130 samples after the drift, by which time the oracle reset's advantage is no longer
+reachable from the alarm;
+(3) on a stream where the antecedents are informative (2-D), the limit is Safe's consequent/vote, not the forgetting
+factor, since PA with the same antecedents recovers.
 
-## Changes from the preliminary (NumPy-fallback) findings
-Same conclusions. Oracle reset gain 3.9 → 3.6 pts (still the only consistent policy gain); fixed-λ stable-accuracy cost significant in 5/8 instead of 6/8 (λ=0.95 on Agrawal gradual no longer significant); new: λ=0.95 post-drift gain on Agrawal abrupt (+2.0*); the significant ADWIN two-state loss on Agrawal gradual became an oracle two-state loss (−2.0*). PA uncapped improved with the published C=0.25 (2-D 65.5→77.4 became 67.3→78.6). The 2-D stream is identical (own generator).
+## 1. Main result: the oracle reset gain on Agrawal abrupt is real and robust
+| Claim | Number | Source |
+|---|---|---|
+| Oracle reset raises post-drift accuracy (n = 5,000, 10 seeds) | mean +3.6* [+2.9, +4.7] over [drift, +500); median +3.5* | Table 1; Table 4b |
+| The gain shrinks but remains over 1,000 samples | +1.8* [+1.5, +2.4] | Table 4b |
+| No stable-period cost | Δ stable accuracy +0.00 | Table 1; Table 6b |
+| It holds at the paper's stream length (n = 20,000, drift at 10,000) | +3.5* [+2.8, +5.2]; +1.8* over 1,000; overall acc +0.1* | Table 6b, Fig. 5 |
+| It holds with 30 new seeds (10–39, confirmatory) | +4.2 [+3.5, +4.7], Holm p = 3.4e-6 | Table 6c |
+| Faster recovery, measured as time to the finish line | Δ rec_drift −47 samples at n = 5,000 (n.s. after Holm over 24 tests, p_holm = 0.19); −49* at n = 20,000; −34* [−49, −24] with 30 seeds | Table 4a; 6b; 6c |
+| Same gain without the rule cap | uncapped: +3.5* (Table 1), Δ rec_drift −47 | Table 1; Table 4a |
+| The gain is reaching the new majority, not learning the new concept | post-500 accuracy 0.620 vs. new-concept majority rate 0.626; baseline 0.582 | Table 6a |
 
-## Open gaps
-1. ~~Published config + check (ii)~~ — done (PROTOCOL deviations, 18 Nov).
-2. ~~Check (i)~~ — done: no concept change → stationary control.
-3. ~~Re-run with River~~ — done.
-4. ~~Stability metric~~ — done (`cp_change_*`, `rule_turnover_*`).
-5. ~~Tests, requirements.txt~~ — done (`tests/`, 31 tests). Remaining: configs as files, guide layout (src/baseline, src/proposed, experiments/configs).
-6. ~~Effect sizes~~ — done (median paired difference + bootstrap CI).
-7. ~~Elec2 with provenance~~ — done (`results/elec2/PROVENANCE.md`).
-8. References: verify every one; consider adding Lu et al. 2019 (catalogue T13 starter pack). AI-use statement required.
-9. Update the M8 report tables and Figure 1 with the new numbers.
-10. Optional for the final paper: paper stream length (M5 §9 "then extend"), e.g. Agrawal abrupt at 20,000 for the 5-rule variants.
+## 2. Faster fixed forgetting buys early gains with a lasting stability cost
+| Claim | Number | Source |
+|---|---|---|
+| λ = 0.95 helps right after the drift on Agrawal abrupt | +2.0* (mean, Table 1); +2.2* (median, 4b); +1.8* at n = 20,000 | Table 1; 4b; 6b |
+| …but the gain is gone after 1,000 samples | −0.1 [−0.4, +0.8]; n = 20,000: −0.1 | Table 4b; 6b |
+| …and it costs stable-period and overall accuracy | stable −0.4* (n = 5,000), −0.39* (n = 20,000); overall −1.0* at n = 20,000 | Table 1; 6b |
+| λ = 0.90 is worse | over [drift, +1,000): −2.2* (Agrawal abrupt), −2.9* (gradual); stable −2.3* | Table 4b; Table 1 |
+| Faster forgetting makes rule class probabilities 2.5–4× less stable | cp change 0.033 → 0.087 (λ = 0.95) / 0.124 (λ = 0.90) per 100 samples, stable period (all significant) | `summary_mean.csv`, `wilcoxon_holm.csv` (cp_change_stable) |
+
+## 3. ADWIN-triggered policies do not help
+| Claim | Number | Source |
+|---|---|---|
+| ADWIN is reliable on Agrawal | 0 alarms before the drift on every stream; detects Agrawal abrupt 10/10 (median delay 131; 135 at n = 20,000), gradual 8/10 (147) | `runs_all.csv` (alarms_pre_drift, detection_delay); Table 6a |
+| …and slow or blind elsewhere | SEA 8/10 (delay 1,075), 2-D 1/10 | `runs_all.csv` |
+| ADWIN reset: no effect | [drift, +500) +0.0; [alarm, +500) −0.2 (n.s.); n = 20,000: −0.4 (n.s.) | Table 4b; 6b |
+| ADWIN two-state hurts after its alarm | [alarm, +500) −3.0* (Agrawal abrupt), −3.8* (gradual); −3.6* at n = 20,000 | Table 4b; 6b |
+| Oracle two-state never helps | Agrawal gradual −2.0* (Table 1), −1.4* (4b median) | Table 1; 4b |
+| Measured from the alarm, the policies recover no faster than the baseline measured from the same alarm | Δ rec_detect +0 on Agrawal abrupt and gradual | Table 4a |
+| On SEA, recovery is finished before ADWIN fires | 8 of 8 detected seeds recovered before the alarm | Table 4a |
+| On Agrawal abrupt, part of recovery precedes the alarm | 3/10 seeds recovered before it; in the other 7 the part before the alarm is ≈ 99 samples (two-state) / 63 (reset) | Table 4a |
+
+## 4. Unnecessary actions have a cost (stationary control)
+The paper's ConceptDrift_Agrawal has no real concept change (supplementary S4), so it is used as a control.
+| Claim | Number | Source |
+|---|---|---|
+| ADWIN never fires there, so it costs nothing | 0 false alarms, 10/10 seeds; Δ = 0.0 | Table 3; Table 4b |
+| A forced action at a nominal point costs accuracy | over the next 500 samples: oracle two-state −1.8*, oracle reset −0.2*, fixed λ = 0.90 −1.9* | Table 4b |
+
+## 5. Why forgetting has so little room: the mechanism
+| Claim | Number | Source |
+|---|---|---|
+| 5-rule Safe = exponentially weighted (EW) majority-class predictor | agreement with EW-majority 100% on Agrawal and SEA (92% on 2-D); same accuracy to 3 decimals | Table 2; Table 5a (act 0.3) |
+| The rules do not specialise | activation entropy ≥ 0.987; rule purity ≈ majority rate; κ = 0.00 in the 500 pre-drift samples on Agrawal and SEA (and over the whole SEA stream); learnability gate passes 0/10 | Table 2; Table 5a |
+| The cap removes every new rule | rule turnover in the stable period = 0 | Table 2 |
+| Recovery time is limited by resolution on most streams | most Safe rec_drift values sit at the 199-sample floor on SEA and 2-D (6–10 of 10 seeds per variant) | Table 4a, Fig. 3 |
+| On 2-D, Safe learns but cannot follow the drift | uncapped Safe 0.723 (pre-500) → 0.621 (post-500) → 0.617 (last-500) at n = 20,000; forgetting does not change this (oracle reset −1.3*) | Table 6a, 6b, Fig. 5 |
+| PA with the same antecedents recovers | PA 0.871 → 0.673 → 0.851; PA vs. uncapped Safe overall +14.7* [+14.1, +16.6] | Table 6a, 6b |
+
+## 6. E2: `act_min_update` is a cliff, not a dial
+Safe updates a rule's class counts only if activation clears a threshold. We swept it from the published 0.3 to 0.9
+to test whether more selective updates let rules specialise.
+| Claim | Number | Source |
+|---|---|---|
+| 0.3 and 0.5 are identical | update rate 1.000, 5.00 rules updated per sample, same accuracy | Table 5a |
+| From 0.7 (0.8 on 2-D), updates almost stop | update rate 0.024–0.095 (Agrawal, SEA), 0.063–0.094 (2-D) | Table 5a, Fig. 4 |
+| Activations stay uniform at every value, so the gate is all-or-nothing | activation entropy 0.987–0.999, unchanged | Table 5a |
+| The purity rise is an artefact | purity − majority +0.29 to +0.46 only where rules stop updating (they keep their one-hot initial counts) | Table 5a |
+| The large reset effects at high act are a tie-break artefact | after a reset with no updates, all counts are zero, the vote ties and `np.argmax` returns class 0: +22.4 on Agrawal (class 0 is the new majority), −50.8* on SEA (class 0 is the minority) | Table 5b note; supplementary S6 |
+| Reading (HANDOFF §9): `act_min_update` does not drive the mechanism | → future work: activation locality / rule width | Table 5 |
+
+## 7. Other results (M8, unchanged)
+- **Elec2 (descriptive, real data):** faster fixed forgetting helps on continuously changing data (Safe 0.590 → 0.699
+  at λ = 0.90); ADWIN two-state 0.624 (9 alarms); reset 0.593; PA 0.798; all below the no-change predictor (0.837).
+  `results/elec2/`.
+- **Runtime:** Safe 5 rules ≈ 0.46 ms/sample, uncapped ≈ 3.3, PA ≈ 4.3; ADWIN adds ≈ 0.002 ms/sample (< 0.5%). Table 3.
+- **Reproduction of published accuracies:** `results/reproduction.md`; warm-up-only scaling changes accuracy by ≤ 0.002.
+
+## 8. Things to explain in the paper (supplementary material, `supplementary/README.md`)
+S1 drift-related constructor arguments are ignored (so they are left out); S2 PA with `max_rules` misaligns weight rows
+(so PA runs uncapped); S3 the published pipeline scales on the whole stream (so we fit on the warm-up only);
+S4 ConceptDrift_Agrawal has no concept change (so it is the stationary control); S5 paper says damped RLS, code keeps
+forgotten class counts (the code is the reference); S6 the all-zero tie-break returns class 0 (explains E2 at high act).
+
+## 9. Limitations to state
+- One drift per stream; four synthetic streams plus Elec2 (descriptive). The 2-D stream is our own generator.
+- 10 seeds (30 for the confirmatory check); Holm within families makes recovery-time differences hard to detect
+  at n = 5,000 (Agrawal abrupt oracle reset: p = 0.008 raw, 0.19 after Holm over 24 tests).
+- The recovery measure has a 199-sample floor (first window made only of post-drift samples), so fast recoveries tie.
+- Only ADWIN (δ = 0.002) as the detector; the oracle is an upper bound, not a deployable policy.
+- Environment: scipy 1.17.1 on macOS (pinned 1.18.1 not available for Python 3.11); p-values reproduce exactly.
+
+## 10. Open gaps
+1. ~~Published config, checks (i)/(ii), River, stability metric, tests, effect sizes, Elec2 provenance~~ — done (M8).
+2. ~~Recovery measure with a proper finish line (E1)~~ — done (Table 4, Fig. 3).
+3. ~~E2 `act_min_update` sweep~~ — done (Table 5, Fig. 4).
+4. ~~E3 validation at n = 20,000 and 30-seed check~~ — done (Table 6, Fig. 5).
+5. ~~Supplementary evidence for code observations~~ — done (`supplementary/`, S1–S6).
+6. References: verify every one; consider adding Lu et al. 2019 (catalogue T13 starter pack). AI-use statement required.
+7. Write the final paper (IEEE template) and slides from this file; run `Paper_Checklist.md` before submitting.
+8. Optional: repository layout as in the course guide (src/baseline, src/proposed, experiments/configs).
