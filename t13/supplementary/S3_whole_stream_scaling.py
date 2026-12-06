@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from river.datasets import synth
 
-from _common import REPO, T13, header
+from _common import REPO, T13, header, save
 
 header("S3", "whole-stream min-max scaling in the published pipeline")
 line = next(i for i, l in enumerate((REPO / "exp_sota_comparison.py").read_text(encoding="utf-8").splitlines(), 1)
@@ -38,3 +38,4 @@ for r in rep.itertuples():
     print(f"   {r.stream:22s} {r.model:4s} published pipeline {r.step0_published_pipeline:.4f}  "
           f"warm-up scaling {r.step1_warmup_scaling:.4f}  |difference| {r.effect:.4f}")
 print(f"largest |difference|: {rep.effect.max():.4f}")
+save("S3", line=line, max_share_outside=float(outside.max()), max_accuracy_effect=float(rep.effect.max()))

@@ -15,5 +15,6 @@ $PY review_analyses.py    # results/review/A-G
 $PY recovery_analysis.py  # Table 4, Figure 3 (recovery measures, 4 Dec protocol)
 $PY e2_analysis.py        # Table 5, Figure 4 (act_min_update sweep)
 $PY e3_analysis.py        # Table 6, Figure 5 (n = 20,000 and 30-seed check)
+for f in supplementary/S[12346]_*.py; do $PY "$f" > /dev/null; done   # appendix evidence -> results/supplementary/
 $PY make_tables.py        # Tables 1-3 + every paper table and number (paper/tables/); needs all of the above
 echo "All tables and figures rebuilt."

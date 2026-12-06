@@ -9,9 +9,10 @@ import ast
 import inspect
 
 from _common import (REPO, EvolvingNeuroFuzzyUnimPA, EvolvingNeuroFuzzyUnimSafe, T13, digest, header,
-                     prequential, stream)
+                     prequential, save, stream)
 
 header("S1", "published constructor arguments that the models do not read")
+RESULT = {}
 CASES = {
     "Safe": (EvolvingNeuroFuzzyUnimSafe, dict(max_rules=5, tau_merge=0.62),
              dict(safe_threshold=0.07, min_firing_for_update=0.05, drift_sensitivity=0.35),
@@ -35,9 +36,12 @@ for name, (cls, base, published, extreme) in CASES.items():
         hashes[label] = digest(prequential(cls(n_features=X.shape[1], n_classes=2, **base, **extra), X, y))
     print(f"   prediction SHA-256 (Agrawal abrupt, seed 0, 2,800 scored samples): {hashes}")
     print(f"   identical: {len(set(hashes.values())) == 1}\n")
+    RESULT[name] = dict(n_ignored=len(published), identical=len(set(hashes.values())) == 1,
+                        any_named_or_in_source=any(k in params or k in src for k in published))
 
 calls = [l.strip() for f in ("exp_sota_comparison.py", "exp_ablation.py")
          for l in (REPO / f).read_text(encoding="utf-8").splitlines() if "drift_sensitivity" in l or "decay_rate" in l]
 print("Where the published scripts pass them (lines containing drift_sensitivity / decay_rate):")
 for l in calls[:6]:
     print("   ", l)
+save("S1", **RESULT)

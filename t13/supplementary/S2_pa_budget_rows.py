@@ -11,7 +11,7 @@ changed in between), and every deletion of a non-last rule is counted.
 """
 import numpy as np
 
-from _common import EvolvingNeuroFuzzyUnimPA, header, stream
+from _common import EvolvingNeuroFuzzyUnimPA, header, save, stream
 
 header("S2", "PA with a rule budget: deleted rule vs. weight rows")
 X, y = stream("agrawal_abrupt", seed=0, n=3000, drift=1500)
@@ -59,4 +59,6 @@ if first:
         own = f"its own row {was + 1}" if was == p else (f"row {p + 1}, which belonged to "
               f"{name[id(before[p])]}" if p < len(before) else "a new row")
         print(f"      {name[id(r)]:>3s}: {own}")
+save("S2", samples=len(y), deletions=len(ev), older_deleted=len(ev) - newest,
+     w_unchanged_at_first=bool(first and np.array_equal(first[4], first[5])))
 print("\nRunning PA uncapped (max_rules=None) avoids this; the T13 experiments do so (PROTOCOL §2).")

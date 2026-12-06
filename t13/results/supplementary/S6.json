@@ -1,0 +1,12 @@
+{
+ "original": {
+  "share0_before": 1.0,
+  "share0_after": 1.0,
+  "uniform": true
+ },
+ "inverted": {
+  "share0_before": 0.0,
+  "share0_after": 1.0,
+  "uniform": true
+ }
+}

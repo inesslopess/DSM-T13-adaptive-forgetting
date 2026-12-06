@@ -39,6 +39,14 @@ def prequential(model, X, y, warmup=200):
     return np.asarray(pred)
 
 
+def save(code, **values):
+    """Write the item's key numbers to results/supplementary/<code>.json (read by make_tables.py for the paper)."""
+    import json
+    out = T13 / "results" / "supplementary"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{code}.json").write_text(json.dumps(values, indent=1) + "\n", encoding="utf-8")
+
+
 def digest(a):
     return hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()[:16]
 

@@ -11,7 +11,7 @@ class-1 rate before and after the nominal switch point.
 import numpy as np
 from river.datasets import synth
 
-from _common import header
+from _common import header, save
 
 header("S4", "ConceptDrift_Agrawal (paper construction): is there a concept change?")
 old, new = synth.Agrawal(seed=1), synth.Agrawal(seed=2)
@@ -26,4 +26,6 @@ print(f"labels that follow function 0: {np.mean(y == f0):.2%} of {len(y):,} samp
       f"(before 2,500: {np.mean(y[:2500] == f0[:2500]):.2%}; after: {np.mean(y[2500:] == f0[2500:]):.2%})")
 print(f"class-1 rate: first 2,500 = {y[:2500].mean():.3f}, after 2,500 = {y[2500:].mean():.3f}, "
       f"[1,500, 3,500) transition = {y[1500:3500].mean():.3f}")
+save("S4", functions=[old.classification_function, new.classification_function], n=len(y),
+     share_function0=float(np.mean(y == f0)), rate_before=float(y[:2500].mean()), rate_after=float(y[2500:].mean()))
 print("T13 therefore uses this construction only as a stationary control (cda_stationary, PROTOCOL §3).")

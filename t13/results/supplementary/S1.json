@@ -1,0 +1,12 @@
+{
+ "Safe": {
+  "n_ignored": 3,
+  "identical": true,
+  "any_named_or_in_source": false
+ },
+ "PA": {
+  "n_ignored": 3,
+  "identical": true,
+  "any_named_or_in_source": false
+ }
+}
