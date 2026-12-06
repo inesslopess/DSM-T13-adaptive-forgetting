@@ -452,6 +452,10 @@ for v, k in (("S5_adwin_2st", "TwoState"), ("S5_adwin_reset", "Reset")):
 fl = [int((RRUN[(RRUN.stream == st) & (RRUN.variant == v)].rec_drift == 199).sum())
       for st in ("sea_abrupt", "twod_abrupt") for v in RRUN.variant.unique() if v != "PA_uncapped"]
 macro("FloorSeaTwodMin", min(fl)); macro("FloorSeaTwodMax", max(fl))
+rd = [rec_t(st, v, "rec_detect").median_diff for st in ("agrawal_abrupt", "agrawal_gradual")
+      for v in ("S5_adwin_2st", "S5_adwin_reset")]
+assert len(set(rd)) == 1      # the text gives one value for both ADWIN policies on both Agrawal streams
+macro("RecDetectAgr", raw(rd[0], dec=0))
 
 # ------------------------------------------------------------------ Table: mechanism (500 pre-drift samples)
 ED = pd.read_csv(R / "review" / "E_predrift_diagnostics.csv").set_index("stream")
@@ -467,6 +471,12 @@ write_tex("mechanism", "\n".join([
     r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
 macro("EntropyMin", f3(ED.act_entropy_pre500.min())); macro("EntropyMax", f3(ED.act_entropy_pre500.max()))
 macro("AgreeTwod", f3(ED.loc["twod_abrupt", "agree_ewmaj_pre500"]))
+PRIOR_S = ["agrawal_abrupt", "agrawal_gradual", "sea_abrupt"]     # the streams where Safe tracks the prior
+macro("KappaPriorMax", f"{ED.loc[PRIOR_S, 'kappa_pre500'].abs().max():.2f}")
+macro("AgreePriorMin", f3(ED.loc[PRIOR_S, "agree_ewmaj_pre500"].min()))
+assert (ED.loc[PRIOR_S, "agree_ewmaj_pre500"] == 1).all()   # the text says: in every pre-drift sample
+for k, n in zip(("SFive", "SU", "PA"), ED.loc["twod_abrupt", "gate_S5/SU/PA"].split("/")):
+    macro(f"GateTwod{k}", int(n))
 macro("KappaWholeAgrA", f3(runs[(runs.stream == "agrawal_abrupt") & (runs.variant == "S5_base_0.99")].kappa.mean()))
 s5 = SM[SM.variant == "S5_base_0.99"]
 assert (s5.rule_turnover_stable == 0).all()
@@ -566,6 +576,8 @@ macro_test("OracleTwoAgrG", rec_t("agrawal_gradual", "S5_oracle_2st", "deficit_p
 macro_test("AdTwoAlarmAgrA", rec_t("agrawal_abrupt", "S5_adwin_2st", "deficit_alarm500"), ci=False)
 macro_test("AdTwoAlarmAgrG", rec_t("agrawal_gradual", "S5_adwin_2st", "deficit_alarm500"), ci=False)
 macro_test("AdResetAlarmAgrA", rec_t("agrawal_abrupt", "S5_adwin_reset", "deficit_alarm500"), ci=False)
+macro_test("AdResetAlarmAgrG", rec_t("agrawal_gradual", "S5_adwin_reset", "deficit_alarm500"), ci=False)
+macro_test("AdResetAlarmSea", rec_t("sea_abrupt", "S5_adwin_reset", "deficit_alarm500"), ci=False)
 
 # ------------------------------------------------------------------ Table: validation at n = 20,000
 E3_V = [("agrawal_abrupt", "S5_oracle_reset", "oracle reset"), ("agrawal_abrupt", "S5_adwin_reset", "ADWIN reset"),
@@ -640,6 +652,13 @@ macro("UpdLowMin", f3(low.min())); macro("UpdLowMax", f3(low.max()))
 macro("UpdHalfTwod", f3(upd["twod_abrupt", 0.5]))
 ur = E2R[(E2R.variant == "S5_base_0.99") & (E2R.act == ACTS[0]) & E2R.stream.isin(["agrawal_abrupt", "agrawal_gradual", "sea_abrupt"])]
 macro("UpdRulesPubMin", f"{ur.upd_rules_pre.min():.2f}")   # rules updated per pre-drift sample at the published 0.3
+u35 = E2R[(E2R.variant == "S5_base_0.99") & E2R.act.isin(ACTS[:2]) & E2R.stream.isin(PRIOR_S)]
+macro("UpdRatePubHalfMin", f3(u35.upd_rate_pre.min()))         # gate 0.3 and 0.5, Agrawal and SEA
+macro("UpdRulesPubHalfMin", f"{u35.upd_rules_pre.min():.2f}")
+for st in PRIOR_S:     # the text says 0.3 and 0.5 gave identical results there: same predictions, every variant and seed
+    za = np.load(R / "e2_actmin" / f"per_sample_act{ACTS[0]:g}_{st}.npz")
+    zb = np.load(R / "e2_actmin" / f"per_sample_act{ACTS[1]:g}_{st}.npz")
+    assert all(np.array_equal(za[k], zb[k]) for k in za.files if k.startswith("pred__")), st
 pm = E2R[E2R.variant == "S5_base_0.99"].groupby(["stream", "act"]).pur_minus_maj.mean()
 macro("PurLowMin", f"{pm[upd < 0.10].min():.2f}"); macro("PurLowMax", f"{pm[upd < 0.10].max():.2f}")
 ent = E2R[E2R.variant == "S5_base_0.99"].groupby(["stream", "act"]).act_entropy_pre.mean()
