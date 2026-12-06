@@ -148,3 +148,79 @@ def summarise(res, drift_at, warmup):
         "ms_detector_per_sample": res["ms_detector_per_sample"],
         "ms_total_per_sample": res["ms_per_sample"] + res["ms_detector_per_sample"],
     }, roll
+
+
+# ---------------------------------------------------------------------------
+# Final-campaign recovery measures (PROTOCOL.md, deviations 4 Dec and 6 Dec).
+# All positions are stream positions (0 .. n-1); `correct` is 0/1 per position.
+
+REC_MARGIN = 0.05   # finish line = reference level - 0.05
+TOL = 1e-9          # floating-point tolerance for the threshold comparison
+
+
+def level_last(correct, k=LATE):
+    """Mean accuracy over the last k samples of the stream (the 'level' L)."""
+    return float(np.mean(correct[-k:]))
+
+
+def window_acc(correct, a, b):
+    """Accuracy over stream positions [a, b); NaN if the window runs past the stream end."""
+    if b > len(correct):
+        return np.nan
+    return float(np.mean(correct[a:b]))
+
+
+def recovery_from(correct, ref, finish, w=ROLL, sustain=SUSTAIN):
+    """Samples from `ref` until recovery, and whether the value is censored.
+
+    The window at t samples after ref holds positions ref+t-w+1 .. ref+t, so only
+    post-reference samples enter it; it exists from t = w-1 (the floor). Recovery =
+    smallest t >= w-1 with windowed accuracy >= finish at t, t+1, ..., t+sustain-1.
+    If no such t exists, returns (samples from ref to stream end, True).
+    """
+    seg = np.asarray(correct[ref:], float)
+    if len(seg) >= w:
+        c = np.cumsum(np.insert(seg, 0, 0.0))
+        roll = (c[w:] - c[:-w]) / w            # roll[i] = window ending at t = i + w - 1
+        ok = roll >= finish - TOL
+        # run[i] = True when ok holds for sustain consecutive windows starting at i
+        if len(ok) >= sustain:
+            run = np.convolve(ok.astype(int), np.ones(sustain, int), "valid") == sustain
+            hits = np.flatnonzero(run)
+            if len(hits):
+                return float(hits[0] + w - 1), False
+    return float(len(seg)), True
+
+
+def recovery_measures(correct, drift_at, alarms, level_ref, trigger):
+    """Primary and secondary recovery measures of one run.
+
+    trigger: "none" (base, fixed, PA), "oracle" (acts at the drift) or "adwin".
+    level_ref: same-family baseline's last-500 accuracy (PA: its own).
+    Returns a dict; values that cannot exist are NaN, flags are booleans.
+    """
+    level_own = level_last(correct)
+    out = {"level_ref": level_ref, "level_own": level_own}
+    alarms = np.asarray(alarms, int)
+    post = alarms[alarms >= drift_at]
+    first = int(post[0]) if len(post) else None
+    out["first_alarm"] = float(first) if first is not None else np.nan
+    for suffix, level in (("", level_ref), ("_own", level_own)):
+        finish = level - REC_MARGIN
+        rd, rd_c = recovery_from(correct, drift_at, finish)
+        out[f"rec_drift{suffix}"], out[f"rec_drift{suffix}_censored"] = rd, rd_c
+        before = False
+        rt, rt_c = np.nan, np.nan
+        if trigger == "oracle":
+            rt, rt_c = rd, rd_c
+        elif trigger == "adwin" and first is not None:
+            before = (not rd_c) and (drift_at + rd < first)
+            if not before:
+                rt, rt_c = recovery_from(correct, first, finish)
+        out[f"rec_detect{suffix}"], out[f"rec_detect{suffix}_censored"] = rt, rt_c
+        out[f"recovered_before_alarm{suffix}"] = bool(before)
+    # Detection share: only when recovery begins after the alarm and neither value is censored.
+    ok = (np.isfinite(out["rec_detect"]) and not out["rec_drift_censored"]
+          and not out["rec_detect_censored"])
+    out["detect_share"] = out["rec_drift"] - out["rec_detect"] if ok else np.nan
+    return out
