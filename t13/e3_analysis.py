@@ -208,35 +208,55 @@ import matplotlib.pyplot as plt
 STYLE = {"S5_base_0.99": ("#444444", 1.6), "S5_fixed_0.95": ("#f2a600", 1.3), "S5_oracle_reset": ("#257de0", 2.2),
          "S5_adwin_reset": ("#00b894", 1.3), "S5_adwin_2st": ("#f47230", 1.3), "SU_base_0.99": ("#444444", 1.6),
          "SU_oracle_reset": ("#257de0", 2.2), "PA_uncapped": ("#f47230", 1.6)}
-fig, axes = plt.subplots(1, 3, figsize=(14, 4.0), sharey=True, gridspec_kw={"width_ratios": [1.2, 1, 1.2]})
 panels = [("agrawal_abrupt", (WARM, 20000), "(a) Agrawal 0→1 abrupt, 5-rule Safe"),
           ("agrawal_abrupt", (9500, 11500), "(b) same, zoom on the drift"),
           ("twod_abrupt", (WARM, 20000), "(c) 2-D rotation abrupt, uncapped Safe vs PA")]
-for ax, (s, xlim, title) in zip(axes, panels):
-    base, variants = SCEN[s]
-    rolls = [pd.read_csv(p) for p in sorted(D20.glob(f"rolling_{s}_*.csv"))]
-    t = rolls[0]["t"]
-    for v in variants + [base]:                                  # baseline drawn last, on top
-        col, lw = STYLE[v]
-        ax.plot(t, np.mean([r[v] for r in rolls], axis=0), color=col, lw=lw if v != base else 1.1,
-                label=LABEL[v], zorder=3 if v == base else 2)
-    g = E[(E.stream == s) & (E.variant == base)]
-    ax.hlines(g.majority_pre500.mean(), WARM, DRIFT20, colors="#888888", linestyles=":", lw=1)
-    ax.hlines(g.majority_post500.mean(), DRIFT20, 20000, colors="#888888", linestyles=":", lw=1)
-    ax.axvline(DRIFT20, color="black", lw=0.8)
-    ax.set_title(title, fontsize=10.5, loc="left")
-    ax.set_xlabel("sample", fontsize=10); ax.set_xlim(*xlim); ax.set_ylim(0.3, 0.9)
-    ax.set_xticks(np.arange(xlim[0], xlim[1] + 1, 500) if xlim[0] != WARM else [5000, 10000, 15000, 20000])
-    ax.grid(color="#dddddd", lw=0.6); ax.set_axisbelow(True)
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-    if xlim[0] == WARM:
-        h, l = ax.get_legend_handles_labels()
-        order = [l.index(LABEL[base])] + [i for i in range(len(l)) if l[i] != LABEL[base]]
-        ax.legend([h[i] for i in order], [l[i] for i in order], fontsize=8, loc="lower left", frameon=False)
-axes[0].set_ylabel("windowed accuracy (last 200)", fontsize=10)
-fig.suptitle("E3: n = 20,000, drift at 10,000 (mean of 10 seeds; dotted = majority-class rate)", fontsize=11)
-fig.tight_layout(rect=(0, 0, 1, 0.94))
+
+
+def draw(figsize, k=1.0, paper=False):
+    """k scales every font size; paper=True: no suptitle (the LaTeX caption replaces it)."""
+    fig, axes = plt.subplots(1, 3, figsize=figsize, sharey=True, gridspec_kw={"width_ratios": [1.2, 1, 1.2]})
+    for ax, (s, xlim, title) in zip(axes, panels):
+        base, variants = SCEN[s]
+        rolls = [pd.read_csv(p) for p in sorted(D20.glob(f"rolling_{s}_*.csv"))]
+        t = rolls[0]["t"]
+        for v in variants + [base]:                                  # baseline drawn last, on top
+            col, lw = STYLE[v]
+            ax.plot(t, np.mean([r[v] for r in rolls], axis=0), color=col,
+                    lw=(lw if v != base else 1.1) * min(1, k + 0.2), label=LABEL[v], zorder=3 if v == base else 2)
+        g = E[(E.stream == s) & (E.variant == base)]
+        ax.hlines(g.majority_pre500.mean(), WARM, DRIFT20, colors="#888888", linestyles=":", lw=1)
+        ax.hlines(g.majority_post500.mean(), DRIFT20, 20000, colors="#888888", linestyles=":", lw=1)
+        ax.axvline(DRIFT20, color="black", lw=0.8)
+        ax.set_title(title, fontsize=10.5 * k, loc="left")
+        ax.set_xlabel("sample", fontsize=10 * k); ax.set_xlim(*xlim); ax.set_ylim(0.2 if paper else 0.3, 0.9)
+        ax.set_xticks(np.arange(xlim[0], xlim[1] + 1, 1000 if paper else 500) if xlim[0] != WARM
+                      else [5000, 10000, 15000, 20000])
+        ax.tick_params(labelsize=10 * k)
+        ax.grid(color="#dddddd", lw=0.6); ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        if xlim[0] == WARM:
+            h, l = ax.get_legend_handles_labels()
+            order = [l.index(LABEL[base])] + [i for i in range(len(l)) if l[i] != LABEL[base]]
+            loc, ncol = ("lower right", 1) if paper else ("lower left", 1)
+            ax.legend([h[i] for i in order], [l[i] for i in order], fontsize=8 * max(k, 0.85), loc=loc,
+                      frameon=False, ncol=ncol, columnspacing=0.8)
+    axes[0].set_ylabel("windowed accuracy (last 200)", fontsize=10 * k)
+    if paper:
+        fig.tight_layout()
+    else:
+        fig.suptitle("E3: n = 20,000, drift at 10,000 (mean of 10 seeds; dotted = majority-class rate)", fontsize=11)
+        fig.tight_layout(rect=(0, 0, 1, 0.94))
+    return fig
+
+
+fig = draw((14, 4.0))
 fig.savefig(R / "figures" / "fig5_e3.png", dpi=220)
+plt.close(fig)
+PF = Path(__file__).resolve().parent / "paper" / "figures"
+PF.mkdir(parents=True, exist_ok=True)
+fig = draw((7.16, 2.85), k=0.66, paper=True)
+fig.savefig(PF / "fig5_e3.pdf")
 plt.close(fig)
 print("figure: results/figures/fig5_e3.png")

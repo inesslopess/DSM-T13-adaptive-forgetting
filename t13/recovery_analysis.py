@@ -254,38 +254,55 @@ FIG_V = ["S5_base_0.99", "S5_fixed_0.95", "S5_fixed_0.90", "S5_oracle_2st", "S5_
          "S5_adwin_2st", "S5_adwin_reset"]
 C_DRIFT, C_DETECT, INK, GRID = "#257de0", "#f47230", "#222222", "#dddddd"
 jit = np.random.default_rng(3).uniform(-0.07, 0.07, 10)
-fig, axes = plt.subplots(2, 2, figsize=(10.5, 6.6), sharey=True)
-for ax, s in zip(axes.ravel(), DRIFT_STREAMS):
-    for i, v in enumerate(FIG_V):
-        g = rec[(rec.stream == s) & (rec.variant == v)].sort_values("seed")
-        x = i - 0.17 if trigger(v) != "none" else i
-        ax.scatter(x + jit, g.rec_drift, s=14, color=C_DRIFT, alpha=0.55, lw=0, zorder=3)
-        ax.hlines(g.rec_drift.median(), x - 0.15, x + 0.15, color=C_DRIFT, lw=2.2, zorder=4)
-        if trigger(v) == "adwin":
-            rt = g.rec_detect.dropna()
-            if len(rt):
-                ax.scatter(i + 0.17 + jit[:len(rt)], rt, s=14, color=C_DETECT, alpha=0.7, lw=0, zorder=3)
-                ax.hlines(rt.median(), i + 0.02, i + 0.32, color=C_DETECT, lw=2.2, zorder=4)
-            ax.text(i + 0.17, 865, f"{len(rt)}/10", ha="center", fontsize=7.5, color="#555555")
-    ax.axhline(199, color="#888888", ls=":", lw=1, zorder=1)
-    ax.set_title(SHORT[s], fontsize=10.5, loc="left")
-    ax.set_xticks(range(len(FIG_V)), [LABEL[v].replace(" (λ=0.99)", "").replace(" ", "\n", 1) for v in FIG_V],
-                  fontsize=7.5)
-    ax.grid(axis="y", color=GRID, lw=0.6); ax.set_axisbelow(True)
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-    ax.set_ylim(150, 900)
-for ax in axes[:, 0]:
-    ax.set_ylabel("samples to recovery", fontsize=9.5)
-axes[0, 0].text(-0.45, 172, "floor (199)", fontsize=7.5, color="#666666", ha="left")
-handles = [plt.Line2D([], [], color=C_DRIFT, marker="o", lw=2.2, ms=4, label="rec_drift (from the drift)"),
-           plt.Line2D([], [], color=C_DETECT, marker="o", lw=2.2, ms=4,
-                      label="rec_detect (from the first ADWIN alarm; n/10 = runs with a value)")]
-fig.legend(handles=handles, loc="lower center", ncol=2, fontsize=8.5, frameon=False)
-fig.suptitle("Recovery time, 5-rule Safe: dots = seeds, bars = medians; finish line = baseline's final level − 0.05",
-             fontsize=10.5)
-fig.tight_layout(rect=(0, 0.05, 1, 0.96))
+
+
+def draw(figsize, k=1.0, paper=False):
+    """k scales every font size; paper=True: no suptitle (the LaTeX caption replaces it)."""
+    fig, axes = plt.subplots(2, 2, figsize=figsize, sharey=True)
+    for ax, s in zip(axes.ravel(), DRIFT_STREAMS):
+        for i, v in enumerate(FIG_V):
+            g = rec[(rec.stream == s) & (rec.variant == v)].sort_values("seed")
+            x = i - 0.17 if trigger(v) != "none" else i
+            ax.scatter(x + jit, g.rec_drift, s=14 * k, color=C_DRIFT, alpha=0.55, lw=0, zorder=3)
+            ax.hlines(g.rec_drift.median(), x - 0.15, x + 0.15, color=C_DRIFT, lw=2.2, zorder=4)
+            if trigger(v) == "adwin":
+                rt = g.rec_detect.dropna()
+                if len(rt):
+                    ax.scatter(i + 0.17 + jit[:len(rt)], rt, s=14 * k, color=C_DETECT, alpha=0.7, lw=0, zorder=3)
+                    ax.hlines(rt.median(), i + 0.02, i + 0.32, color=C_DETECT, lw=2.2, zorder=4)
+                ax.text(i + 0.17, 865, f"{len(rt)}/10", ha="center", fontsize=7.5 * max(k, 0.85), color="#555555")
+        ax.axhline(199, color="#888888", ls=":", lw=1, zorder=1)
+        ax.set_title(SHORT[s], fontsize=10.5 * k, loc="left")
+        ax.set_xticks(range(len(FIG_V)), [LABEL[v].replace(" (λ=0.99)", "").replace(" ", "\n", 1) for v in FIG_V],
+                      fontsize=7.5 * max(k, 0.85))
+        ax.tick_params(axis="y", labelsize=10 * k)
+        ax.grid(axis="y", color=GRID, lw=0.6); ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        ax.set_ylim(150, 900)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("samples to recovery", fontsize=9.5 * k)
+    axes[0, 0].text(-0.45, 172, "floor (199)", fontsize=7.5 * max(k, 0.85), color="#666666", ha="left")
+    handles = [plt.Line2D([], [], color=C_DRIFT, marker="o", lw=2.2, ms=4, label="rec_drift (from the drift)"),
+               plt.Line2D([], [], color=C_DETECT, marker="o", lw=2.2, ms=4,
+                          label="rec_detect (from the first ADWIN alarm; n/10 = runs with a value)")]
+    fig.legend(handles=handles, loc="lower center", ncol=2, fontsize=8.5 * max(k, 0.85), frameon=False)
+    if paper:
+        fig.tight_layout(rect=(0, 0.05, 1, 1))
+    else:
+        fig.suptitle("Recovery time, 5-rule Safe: dots = seeds, bars = medians; finish line = baseline's final level − 0.05",
+                     fontsize=10.5)
+        fig.tight_layout(rect=(0, 0.05, 1, 0.96))
+    return fig
+
+
 (R / "figures").mkdir(exist_ok=True)
+fig = draw((10.5, 6.6))
 fig.savefig(R / "figures" / "fig3_recovery.png", dpi=220)
+plt.close(fig)
+PF = Path(__file__).resolve().parent / "paper" / "figures"
+PF.mkdir(parents=True, exist_ok=True)
+fig = draw((7.16, 4.3), k=0.75, paper=True)
+fig.savefig(PF / "fig3_recovery.pdf")
 plt.close(fig)
 print("figure: results/figures/fig3_recovery.png")

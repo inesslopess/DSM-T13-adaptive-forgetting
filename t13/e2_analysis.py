@@ -205,29 +205,46 @@ panels = [("upd_rate_pre", BASE, "(a) update rate (pre-drift)", 1),
           ("pur_minus_maj", BASE, "(b) purity − majority rate", 1),
           ("agree_ewmaj_pre500", BASE, "(c) agreement with EW-majority", 1),
           ("deficit_post500", "S5_oracle_reset", "(d) oracle-reset gain, first 500 (points)", 100)]
-fig, axes = plt.subplots(1, 4, figsize=(13, 3.6))
-for ax, (metric, v, title, scale) in zip(axes, panels):
-    for s in STREAMS:
-        g = E[(E.stream == s) & (E.variant == v)].groupby("act")[metric]
-        # median and interquartile range: seeds split into groups at high act values, so mean ± sd
-        # would run outside the possible range
-        med, lo, hi = scale * g.median(), scale * g.quantile(0.25), scale * g.quantile(0.75)
-        ax.errorbar(med.index, med.values, yerr=[med.values - lo.values, hi.values - med.values],
-                    color=COLORS[s], marker=MARK[s], ms=5, lw=1.8, capsize=2, label=SHORT[s])
-    if metric in ("pur_minus_maj", "deficit_post500"):
-        ax.axhline(0, color="#888888", lw=0.8, ls=":")
-    ax.set_title(title, fontsize=10, loc="left")
-    ax.set_xticks(ACTS, [f"{a:g}" for a in ACTS])
-    ax.set_xlabel("act_min_update (0.3 = published)", fontsize=9)
-    ax.grid(color="#dddddd", lw=0.6); ax.set_axisbelow(True)
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-handles, labels = axes[0].get_legend_handles_labels()
-fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=9, frameon=False)
-axes[3].text(0.03, 0.97, "act ≥ 0.7: tie-break artefact,\nnot learning (see Table 5)", transform=axes[3].transAxes,
-             ha="left", va="top", fontsize=7.5, color="#555555")
-fig.suptitle("E2: act_min_update sweep, 5-rule Safe (median and interquartile range over 10 seeds)", fontsize=11)
-fig.tight_layout(rect=(0, 0.08, 1, 0.94))
+def draw(figsize, k=1.0, paper=False):
+    """k scales every font size; paper=True: no suptitle, shorter axis label, note points to S6."""
+    fig, axes = plt.subplots(1, 4, figsize=figsize)
+    for ax, (metric, v, title, scale) in zip(axes, panels):
+        for s in STREAMS:
+            g = E[(E.stream == s) & (E.variant == v)].groupby("act")[metric]
+            # median and interquartile range: seeds split into groups at high act values, so mean ± sd
+            # would run outside the possible range
+            med, lo, hi = scale * g.median(), scale * g.quantile(0.25), scale * g.quantile(0.75)
+            ax.errorbar(med.index, med.values, yerr=[med.values - lo.values, hi.values - med.values],
+                        color=COLORS[s], marker=MARK[s], ms=5 * min(1, k + 0.15), lw=1.8 * min(1, k + 0.15),
+                        capsize=2, label=SHORT[s])
+        if metric in ("pur_minus_maj", "deficit_post500"):
+            ax.axhline(0, color="#888888", lw=0.8, ls=":")
+        ax.set_title(title.replace(", first 500 (points)", " (points)") if paper else title, fontsize=10 * k, loc="left")
+        ax.set_xticks(ACTS, [f"{a:g}" for a in ACTS])
+        ax.tick_params(labelsize=10 * k)
+        ax.set_xlabel("act_min_update" if paper else "act_min_update (0.3 = published)", fontsize=9 * k)
+        ax.grid(color="#dddddd", lw=0.6); ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=9 * k, frameon=False)
+    if not paper:                       # paper: the caption explains the tie-break artefact
+        axes[3].text(0.03, 0.97, "act ≥ 0.7: tie-break artefact,\nnot learning (see Table 5)",
+                     transform=axes[3].transAxes, ha="left", va="top", fontsize=7.5, color="#555555")
+    if paper:
+        fig.tight_layout(rect=(0, 0.1, 1, 1))
+    else:
+        fig.suptitle("E2: act_min_update sweep, 5-rule Safe (median and interquartile range over 10 seeds)", fontsize=11)
+        fig.tight_layout(rect=(0, 0.08, 1, 0.94))
+    return fig
+
+
+fig = draw((13, 3.6))
 fig.savefig(R / "figures" / "fig4_actmin.png", dpi=220)
+plt.close(fig)
+PF = Path(__file__).resolve().parent / "paper" / "figures"
+PF.mkdir(parents=True, exist_ok=True)
+fig = draw((7.16, 2.35), k=0.68, paper=True)
+fig.savefig(PF / "fig4_actmin.pdf")
 plt.close(fig)
 print("figure: results/figures/fig4_actmin.png")
