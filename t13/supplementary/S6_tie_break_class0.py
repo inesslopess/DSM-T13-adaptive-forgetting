@@ -1,4 +1,4 @@
-"""S8: when every rule's class counts are zero, ENF-UnimSafe predicts class 0 whatever the input.
+"""S6: when every rule's class counts are zero, ENF-UnimSafe predicts class 0 whatever the input.
 
 `class_probs()` returns a uniform distribution for a rule whose counts sum to 0, so the activation-weighted
 vote in `_predict_one` is exactly tied and `np.argmax` returns the first class, 0. Counts become all zero
@@ -12,7 +12,7 @@ import numpy as np
 
 from _common import EvolvingNeuroFuzzyUnimSafe, header, stream
 
-header("S8", "tied vote after all class counts are zero -> class 0")
+header("S6", "tied vote after all class counts are zero -> class 0")
 X, y = stream("agrawal_abrupt", seed=0, n=3000, drift=1500)
 for label, ytrain in (("original labels", y), ("inverted labels", 1 - y)):
     m = EvolvingNeuroFuzzyUnimSafe(n_features=X.shape[1], n_classes=2, max_rules=5, tau_merge=0.62)

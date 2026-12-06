@@ -1,4 +1,4 @@
-"""S4: the published pipeline min-max scales every stream on the WHOLE stream before the prequential loop.
+"""S3: the published pipeline min-max scales every stream on the WHOLE stream before the prequential loop.
 
 `exp_sota_comparison.py` calls `min_max_scale(X_raw)` (line ~1204) on all samples; the minimum and maximum
 of future samples therefore enter the features the model sees at time t. A streaming protocol can only use
@@ -14,7 +14,7 @@ from river.datasets import synth
 
 from _common import REPO, T13, header
 
-header("S4", "whole-stream min-max scaling in the published pipeline")
+header("S3", "whole-stream min-max scaling in the published pipeline")
 line = next(i for i, l in enumerate((REPO / "exp_sota_comparison.py").read_text(encoding="utf-8").splitlines(), 1)
             if "min_max_scale(X_raw)" in l)
 print(f"exp_sota_comparison.py line {line}: X, _, _ = min_max_scale(X_raw)   (all samples at once)\n")

@@ -1,4 +1,4 @@
-"""S5: the paper's ConceptDrift_Agrawal stream has no concept change.
+"""S4: the paper's ConceptDrift_Agrawal stream has no concept change.
 
 `exp_sota_comparison.py` (lines ~288-294) builds ConceptDriftStream(Agrawal(seed=1) -> Agrawal(seed=2),
 seed=42, position=2500, width=1000). Both Agrawal generators use River's default classification_function=0
@@ -13,7 +13,7 @@ from river.datasets import synth
 
 from _common import header
 
-header("S5", "ConceptDrift_Agrawal (paper construction): is there a concept change?")
+header("S4", "ConceptDrift_Agrawal (paper construction): is there a concept change?")
 old, new = synth.Agrawal(seed=1), synth.Agrawal(seed=2)
 print(f"classification_function: stream = {old.classification_function}, drift_stream = {new.classification_function}")
 g = synth.ConceptDriftStream(stream=old, drift_stream=new, seed=42, position=2500, width=1000)

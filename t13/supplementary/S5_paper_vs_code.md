@@ -1,4 +1,4 @@
-# S6 — Consequent of ENF-UnimSafe: paper description and repository code
+# S5 — Consequent of ENF-UnimSafe: paper description and repository code
 
 **Paper.** The FUZZ-IEEE 2026 UnimNeuron paper describes the Safe consequent as a damped recursive least-squares (RLS) update. Our M8 report cites this as [1, Sec. IV-B]; check the section number against the published PDF before the final paper.
 
@@ -14,4 +14,4 @@
 
 **Consequence for T13.** The forgetting factor λ (`forget_counts`, 0.99) is a decay applied to these counts at each update, not the forgetting factor of an RLS estimator. As agreed with the instructor, T13 studies the repository implementation as the reference, and the paper says so in its Baseline section.
 
-The neighbouring behaviours are shown by the scripts: the update gates (`act_min_update`, E2), the all-zero tie (S8) and the frozen rule base (S3).
+Two neighbouring behaviours are shown elsewhere: the update gates (`act_min_update`, E2) and the all-zero tie (S6).
