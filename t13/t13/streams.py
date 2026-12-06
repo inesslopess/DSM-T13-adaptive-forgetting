@@ -167,12 +167,17 @@ def concept_drift_agrawal(n=5000, drift_at=2500, width=1000, seed=0) -> Stream:
     return Stream("cda_stationary", X, _agrawal_f0(X), drift_at, "numpy-fallback")
 
 
+# Builders take (seed, n, drift_at, width). `width` is the sigmoid width of the
+# gradual stream (frozen 500, kept at any n unless a deviation says otherwise,
+# PROTOCOL 4 Dec); abrupt streams ignore it. cda_stationary keeps the paper's
+# width 1,000 because it reproduces the paper's construction.
+GRADUAL_WIDTH = 500
 STREAMS = {
-    "agrawal_abrupt": lambda seed, n, d: agrawal(n, d, "abrupt", seed=seed),
-    "agrawal_gradual": lambda seed, n, d: agrawal(n, d, "gradual", seed=seed),
-    "sea_abrupt": lambda seed, n, d: sea(n, d, "abrupt", seed=seed),
-    "twod_abrupt": lambda seed, n, d: two_d(n, d, "abrupt", seed=seed),
-    "cda_stationary": lambda seed, n, d: concept_drift_agrawal(n, d, seed=seed),
+    "agrawal_abrupt": lambda seed, n, d, width=GRADUAL_WIDTH: agrawal(n, d, "abrupt", seed=seed),
+    "agrawal_gradual": lambda seed, n, d, width=GRADUAL_WIDTH: agrawal(n, d, "gradual", width=width, seed=seed),
+    "sea_abrupt": lambda seed, n, d, width=GRADUAL_WIDTH: sea(n, d, "abrupt", seed=seed),
+    "twod_abrupt": lambda seed, n, d, width=GRADUAL_WIDTH: two_d(n, d, "abrupt", seed=seed),
+    "cda_stationary": lambda seed, n, d, width=GRADUAL_WIDTH: concept_drift_agrawal(n, d, seed=seed),
 }
 DRIFT_STREAMS = ["agrawal_abrupt", "agrawal_gradual", "sea_abrupt", "twod_abrupt"]
 CONTROL_STREAMS = ["cda_stationary"]

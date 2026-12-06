@@ -174,9 +174,16 @@ VARIANTS = {
 }
 
 
-def make_model(kind, n_features, max_rules):
+def make_model(kind, n_features, max_rules, act_min_update=None):
+    """Build a baseline model with the published configuration.
+
+    act_min_update (Safe only; E2 sweep, PROTOCOL 4 Dec): None keeps the published 0.3.
+    It is a constructor argument the Safe code reads, so the model file stays unchanged.
+    """
     if kind == "safe":
         cfg = dict(SAFE_CONFIG, max_rules=max_rules)
+        if act_min_update is not None:
+            cfg["act_min_update"] = float(act_min_update)
         return EvolvingNeuroFuzzyUnimSafe(n_features=n_features, n_classes=2, **cfg)
     cfg = dict(PA_CONFIG, max_rules=max_rules)
     return EvolvingNeuroFuzzyUnimPA(n_features=n_features, n_classes=2, **cfg)
@@ -226,12 +233,13 @@ def minmax_from_warmup(X, warmup):
     return np.clip((X - lo) / span, 0.0, 1.0)
 
 
-def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002):
+def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002,
+            act_min_update: Optional[float] = None):
     kind, max_rules, pol_kw, trig = VARIANTS[variant]
     X = minmax_from_warmup(stream.X, warmup)
     y = stream.y
     n, d = X.shape
-    model = make_model(kind, d, max_rules)
+    model = make_model(kind, d, max_rules, act_min_update)
     policy = Policy(**pol_kw)
     policy.start(model)
     trigger = OracleTrigger(stream.drift_at) if trig == "oracle" else (
