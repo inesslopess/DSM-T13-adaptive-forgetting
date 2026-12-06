@@ -105,4 +105,4 @@
 | Stationary control | uncapped: oracle two-state | -2.2* [-2.8, -1.3] | -1.1* [-1.5, -0.7] | – | – |
 | Stationary control | uncapped: oracle reset | -0.2* [-0.4, +0.0] | -0.1* [-0.2, +0.0] | – | – |
 
-Positive = higher accuracy than the baseline. Median paired difference [bootstrap 95% CI], * = Holm p < 0.05 within metric × model family × stream group (drift streams: S5 24 tests, SU 12; alarm windows: S5 8 minus untested; stationary control: S5 6, SU 3). [drift, +500) equals the acc_post500 difference of Table 1. Stationary control: nominal point 2,500 (cost of an unnecessary action).
+Positive = higher accuracy than the baseline. Median paired difference [bootstrap 95% CI], * = Holm p < 0.05 within metric × model family × stream group (drift streams: S5 24 tests, SU 12; alarm windows: S5 8 minus untested; stationary control: S5 6, SU 3). [drift, +500) is the same window as Table 1's Δpost, but Table 1 shows the mean paired difference and this table the median (e.g. oracle reset, Agrawal abrupt: mean +3.6, median +3.5). Stationary control: nominal point 2,500 (cost of an unnecessary action).

@@ -239,8 +239,9 @@ for group, streams in (("drift", DRIFT_STREAMS), ("control", CONTROL)):
             lines.append(f"| {SHORT[s]} | {LABEL[v]} | " + " | ".join(cells) + " |")
 lines += ["", "Positive = higher accuracy than the baseline. Median paired difference [bootstrap 95% CI], "
           "* = Holm p < 0.05 within metric × model family × stream group (drift streams: S5 24 tests, SU 12; "
-          "alarm windows: S5 8 minus untested; stationary control: S5 6, SU 3). [drift, +500) equals the "
-          "acc_post500 difference of Table 1. Stationary control: nominal point 2,500 (cost of an unnecessary action)."]
+          "alarm windows: S5 8 minus untested; stationary control: S5 6, SU 3). [drift, +500) is the same "
+          "window as Table 1's Δpost, but Table 1 shows the mean paired difference and this table the median "
+          "(e.g. oracle reset, Agrawal abrupt: mean +3.6, median +3.5). Stationary control: nominal point 2,500 (cost of an unnecessary action)."]
 (R / "table4_recovery.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("\n".join(lines))
 
