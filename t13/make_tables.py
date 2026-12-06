@@ -637,6 +637,8 @@ upd = E2R[E2R.variant == "S5_base_0.99"].groupby(["stream", "act"]).upd_rate_pre
 low = upd[upd < 0.10]
 macro("UpdLowMin", f3(low.min())); macro("UpdLowMax", f3(low.max()))
 macro("UpdHalfTwod", f3(upd["twod_abrupt", 0.5]))
+ur = E2R[(E2R.variant == "S5_base_0.99") & (E2R.act == ACTS[0]) & E2R.stream.isin(["agrawal_abrupt", "agrawal_gradual", "sea_abrupt"])]
+macro("UpdRulesPubMin", f"{ur.upd_rules_pre.min():.2f}")   # rules updated per pre-drift sample at the published 0.3
 pm = E2R[E2R.variant == "S5_base_0.99"].groupby(["stream", "act"]).pur_minus_maj.mean()
 macro("PurLowMin", f"{pm[upd < 0.10].min():.2f}"); macro("PurLowMax", f"{pm[upd < 0.10].max():.2f}")
 ent = E2R[E2R.variant == "S5_base_0.99"].groupby(["stream", "act"]).act_entropy_pre.mean()
