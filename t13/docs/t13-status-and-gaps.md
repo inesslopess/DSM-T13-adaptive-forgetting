@@ -1,4 +1,4 @@
-# T13 — final findings and open gaps (updated 6 Dec 2026, after the final campaign)
+# T13 — final findings and open gaps (updated 6 Dec 2026, final)
 
 This file is the source for the paper and the slides. Each finding is written as **claim → number → where it comes from**.
 Every number below is produced by a script (`bash make_all.sh` from `t13/` rebuilds all tables and figures from the
@@ -89,6 +89,36 @@ to test whether more selective updates let rules specialise.
   `results/elec2/`.
 - **Runtime:** Safe 5 rules ≈ 0.46 ms/sample, uncapped ≈ 3.3, PA ≈ 4.3; ADWIN adds ≈ 0.002 ms/sample (< 0.5%). Table 3.
 - **Reproduction of published accuracies:** `results/reproduction.md`; warm-up-only scaling changes accuracy by ≤ 0.002.
+
+## 7b. Robustness checks (supplementary, `results/review/`, `review_analyses.py`)
+| Claim | Number | Source |
+|---|---|---|
+| ADWIN two-state loss holds when aligned on the alarm (mean, Holm over 8 tests) | Agrawal abrupt −2.5 points, p_holm = 0.031; ADWIN reset −1.1 (n.s.) | `review/A_adwin_aligned.md` |
+| Agrawal gradual results hold with windows outside the transition | ADWIN two-state −2.4* post; no stable-period effect | `review/B_gradual_windows.md` |
+| Stable-period costs survive a less conservative Holm (8 instead of 24 tests) | e.g. λ = 0.95 Agrawal abrupt −0.43, p_holm 0.047 → 0.016 | `review/D_holm_sensitivity.md` |
+| The oracle reset gain also holds as a mean with its own CI | +3.62 [+2.76, +4.50] (5 rules), +3.48 [+2.68, +4.36] (uncapped) | `review/G_mean_ci.md` |
+
+## 7c. Surprising observations (worth a sentence each in the paper)
+1. **A detector-triggered reset gives nothing, even though the oracle reset helps.** With an alarm about 130 samples
+   late, ADWIN reset is +0.0 (Table 4b, 6b). The benefit of forgetting is concentrated right at the drift.
+2. **Faster fixed forgetting "recovers" but to a lower level.** Under the frozen M8 recovery measure (95% of the
+   pre-drift level), λ = 0.95 seemed far *slower* than the baseline (median 2,393.5 vs. 421.5 samples; only 6/10 vs. 9/10 seeds recovered at all,
+   `review/C_recovery.md`),
+   because its level is lower. This paradox motivated the final finish-line definition (PROTOCOL 4 Dec), under
+   which λ = 0.95 is 33 samples faster (Table 4a).
+3. **On SEA, recovery is over before ADWIN even fires** (8/8 detected seeds, Table 4a), so detection-triggered
+   policies cannot act in time on that stream.
+4. **The model's gain after the drift is a prior shift, not learning:** oracle reset reaches 0.620 vs. the new
+   majority rate 0.626 (Table 6a); the 5-rule model agrees 100% with an EW-majority predictor (Table 2).
+5. **`act_min_update` 0.3 and 0.5 give identical runs,** and from 0.7 learning nearly stops (Table 5a): with uniform
+   activations (entropy ≈ 0.99) the threshold is either always met or almost never met.
+6. **Tie-break artefact:** with all-zero counts the model always predicts class 0 (supplementary S6). This alone
+   produces +22.4 points on Agrawal and −50.8 on SEA at high act (Table 5b). Without checking the update rate
+   it would look like a large forgetting effect.
+7. **The paper's drift stream (ConceptDrift_Agrawal) has no concept change** (supplementary S4), so we used it as a
+   stationary control; there, any forced action costs accuracy (Table 4b).
+8. **Uncapped Safe on 2-D never climbs back, even with 10,000 post-drift samples** (post-500 0.621, last-500 0.617
+   at n = 20,000, Table 6a), while PA with the same antecedents climbs back to 0.851.
 
 ## 8. Things to explain in the paper (supplementary material, `supplementary/README.md`)
 S1 drift-related constructor arguments are ignored (so they are left out); S2 PA with `max_rules` misaligns weight rows
