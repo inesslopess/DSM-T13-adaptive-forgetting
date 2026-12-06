@@ -111,7 +111,7 @@ Stream learners are usually evaluated \emph{prequentially}: each observation fir
 \subsection{Evolving Neuro-Fuzzy Systems and UnimNeuron}
 \label{sec:bg-efs}
 % COURSE-GUIDE: The reader should understand what a rule/cloud is, how the baseline evolves, and the relevant UnimNeuron mechanism.
-Evolving fuzzy systems (EFS) learn both their rule base and its parameters from a stream. Rules are created, merged or removed as data arrive, and consequent parameters are updated recursively, so that the model's structure follows the data~\cite{angelov2004approach,lughofer2011evolving,skrjanc2019evolving}. In classification, a rule's consequent can be a class label, as in eClass0~\cite{angelov2008evolving}, or a model of the class scores. Neuro-fuzzy variants combine a rule's per-feature memberships with a fuzzy neuron. UnimNeuron~\cite{souza2026unimneuron} builds this neuron on uninorms, aggregation operators with a neutral element $e$ that behave conjunctively (like AND) below $e$ and disjunctively (like OR) above it~\cite{yager1996uninorm}. It selects between conjunctive, disjunctive and compensatory behaviour automatically, which keeps the rules readable. The two models of the course repository, ENF-UnimSafe with class-count consequents and ENF-UnimPA with a Passive--Aggressive linear consequent~\cite{crammer2006online}, are described in Section~\ref{sec:baseline}.
+Evolving fuzzy systems (EFS) learn both their rule base and its parameters from a stream. Rules are created, merged or removed as data arrive, and consequent parameters are updated recursively, so that the model's structure follows the data~\cite{angelov2004approach,lughofer2011evolving,skrjanc2019evolving}. In classification, a rule's consequent can be a class label, as in eClass0~\cite{angelov2008evolving}, or a model of the class scores. Neuro-fuzzy variants combine a rule's per-feature memberships with a fuzzy neuron. Uninorms are aggregation operators with a neutral element $e$ that behave conjunctively (like AND) below $e$ and disjunctively (like OR) above it~\cite{yager1996uninorm}. UnimNeuron~\cite{souza2026unimneuron} builds its neuron on the unimum, a generalisation of uninorms that adds a compensatory regime: the neuron is AND-like when all inputs are below $e$, OR-like when all are above, and compensatory otherwise. The connective is thus selected from the data, without manual tuning, and each rule's logical regime can be read off. The two models of the course repository, ENF-UnimSafe with class-count consequents and ENF-UnimPA with a Passive--Aggressive linear consequent~\cite{crammer2006online}, are described in Section~\ref{sec:baseline}.
 
 \subsection{Forgetting and Drift Handling}
 \label{sec:related}
@@ -143,7 +143,7 @@ h_{rj} = w_{rj}\, a_{rj} + (1 - w_{rj})\, e ,
 \end{equation}
 and the rule activation is the unimum $\mu_r(\mathbf{x}) = U(\mathbf{h}_r)$: the minimum (AND) if every $h_{rj} \le e$, the maximum (OR) if every $h_{rj} \ge e$, and the mean (compensatory) otherwise. With $e = 0.5$, a feature with a small weight keeps $h_{rj}$ close to $0.5$ whatever its membership.
 
-\emph{Structure.} The model keeps a cumulative global mean and mean squared norm of the inputs, which give a global radius $\sigma_g$. A new rule is created when the Chebyshev distance of $\mathbf{x}$ to the global mean is smaller, or larger, than that of every centre, or when $\mathbf{x}$ is farther than $\sigma_g$ (Chebyshev distance) from the nearest centre. Otherwise the nearest rule absorbs $\mathbf{x}$: its centre becomes the running mean of its samples and $\sigma_r \leftarrow 0.8\,\sigma_r + 0.2\,\sigma_g$. Feature weights come from a class-separability score over the last 200 samples, refreshed every 50 samples and copied only into newly created rules (before the first refresh, $w_{rj} = 1/d$). With a rule budget (\texttt{max\_rules}), the least-supported rule is deleted after each creation; since a new rule has support 1, this is usually the rule just created. Two rules are merged only if both have support $\ge 10$. The centres, widths and global statistics have no forgetting.
+\emph{Structure.} The model keeps a cumulative global mean and mean squared norm of the inputs, which give a global radius $\sigma_g$. A new rule is created when the Chebyshev distance of $\mathbf{x}$ to the global mean is smaller, or larger, than that of every centre, or when $\mathbf{x}$ is farther than $\sigma_g$ (Chebyshev distance) from the nearest centre. Otherwise the nearest rule absorbs $\mathbf{x}$: its centre becomes the running mean of its samples and $\sigma_r \leftarrow 0.8\,\sigma_r + 0.2\,\sigma_g$. Feature weights come from a class-separability score over the last 200 samples, refreshed every 50 samples and copied only into newly created rules (before the first refresh, $w_{rj} = 1/d$). The paper describes these weights as adapted online for each rule~\cite[Sec.~IV-A]{souza2026unimneuron}; in the code, a rule keeps the weights it was created with (supplementary item S5). With a rule budget (\texttt{max\_rules}), the least-supported rule is deleted after each creation; since a new rule has support 1, this is usually the rule just created. Two rules are merged only if both have support $\ge 10$. The centres, widths and global statistics have no forgetting.
 
 \emph{Consequent and prediction.} A new rule starts with one-hot counts for the label of the sample that created it. After each sample $(\mathbf{x}_t, y_t)$ the counts are updated only if the strongest activation reaches $\theta_{\mathrm{act}}$ (\texttt{act\_min\_update}); then every rule with $\mu_r \ge 0.5\,\theta_{\mathrm{act}} \max_q \mu_q$ and Chebyshev distance $\le 3\sigma_r$ is updated as
 \begin{equation}
@@ -155,7 +155,7 @@ where $\lambda$ is the forgetting factor \texttt{forget\_counts}. The prediction
 \hat{y}(\mathbf{x}) = \arg\max_{k} \sum_r \frac{\mu_r(\mathbf{x})}{\sum_q \mu_q(\mathbf{x})}\, p_{rk}, \qquad \mathbf{p}_r = \frac{\mathbf{N}_r}{\sum_k N_{rk}},
 \label{eq:vote}
 \end{equation}
-with $\mathbf{p}_r$ uniform when $\mathbf{N}_r = \mathbf{0}$. The UnimNeuron paper describes this consequent as a damped recursive least-squares update~\cite{souza2026unimneuron}; the repository implements the class counts of~\eqref{eq:counts}. We study the repository implementation, as agreed with the course instructor, so $\lambda$ is the decay of these counts (supplementary item S5).
+with $\mathbf{p}_r$ uniform when $\mathbf{N}_r = \mathbf{0}$. The UnimNeuron paper describes this consequent as a damped recursive least-squares update of a Takagi--Sugeno score matrix~\cite[Sec.~IV-B]{souza2026unimneuron}; the repository implements the class counts of~\eqref{eq:counts}. We study the repository implementation, as agreed with the course instructor, so $\lambda$ is the decay of these counts (supplementary item S5).
 
 \emph{ENF-UnimPA.} The repository's second model uses the same rule-creation, membership and unimum code, with two differences: all feature weights are fixed at 1 (so $h_{rj} = a_{rj}$ in~\eqref{eq:blend}), and the consequent is a linear score $\mathbf{W}^{\top}\boldsymbol{\phi}$ over $\boldsymbol{\phi} = [1, \mu_1/\textstyle\sum_q\mu_q, \dots]$, learned with Passive--Aggressive updates~\cite{crammer2006online} (aggressiveness $C$) under similar activation and distance gates. It has no forgetting factor. We use it unchanged as a reference.
 
@@ -489,6 +489,47 @@ For the published configuration of ENF-UnimSafe, the answer to our research ques
 What limits recovery is less the forgetting factor than what the model represents. In \WUniSeedsAll{} of \WRunsAll{} runs, the five surviving rules kept their initial feature weights and their activations stayed in a narrow band; on Agrawal and SEA every rule learned every sample and the model predicted the recent majority class. Forgetting then only sets how fast the class prior is re-estimated. A reset helps when the majority class changes, but ADWIN raised its alarm (median \DelayAgrA{} samples after the drift) after the baseline had already switched to the new majority class (median \SwitchAgrA). On the 2-D stream, where the class depends on the inputs, the limit lay in Safe's consequent and vote or in its feature-weight blend, not in $\lambda$.
 
 These conclusions hold for one drift per stream, mostly synthetic data, 10 seeds per comparison and one detector. Recovery times below 200 samples cannot be resolved, and the mechanism checks were made after the runs. Realistic next steps are: detectors that react faster, or that watch the inputs rather than the model's own error; refreshing the feature weights of existing rules, so that rules can specialise and forgetting has something to relearn; and repeating the study on real streams with known drift points and with several drifts per stream.
+
+
+% ============================================================
+\appendices
+\section{Supplementary Material: Baseline Code Observations and Reproduction}
+\label{app:supp}
+Items S1--S6 record where the repository code (commit \texttt{668ab69}), its experiment scripts and the UnimNeuron paper~\cite{souza2026unimneuron} differ, as far as it matters for this study. They describe what the code does and how we handled it. Each item has a script in \texttt{supplementary/} (S5: a note with line references). The script imports the unchanged, hash-checked baseline files, runs in a few seconds, prints its evidence, and saves the numbers quoted here.
+
+\emph{S1: Arguments that are never read.} The published scripts, and the configuration in the paper (Sec.~V-C), pass \texttt{safe\_threshold}, \texttt{min\_firing\_for\_update} and \texttt{drift\_sensitivity} to Safe (\SupIgnoredSafe{} arguments) and \texttt{use\_PA\_I}, \texttt{margin\_threshold} and \texttt{decay\_rate} to PA (\SupIgnoredPA). Both constructors accept them through \texttt{**kwargs} and never read them. None is a named parameter or appears in the class source. Predictions on Agrawal abrupt (seed 0) have the same SHA-256 hash without these arguments, with the published values and with extreme values. \emph{Handling:} they are left out of our configuration; the published configuration has no active drift handling.
+
+\emph{S2: PA with a rule budget.} When the budget is exceeded, \texttt{\_create\_rule} deletes the least-supported rule with \texttt{np.argmin}, which returns the first minimum, so an older rule can be deleted. The weight matrix $\mathbf{W}$, however, only gains or loses rows at its end. The rules after the deleted one then read the weight row of the rule before them. On Agrawal abrupt (seed 0, \SupPaSamples{} samples) there were \SupPaDeletions{} deletions, \SupPaOlder{} of them of an older rule; at the first of these, $\mathbf{W}$ was unchanged. \emph{Handling:} PA runs without a rule budget, as approved by the instructor.
+
+\emph{S3: Scaling with future data.} The published pipeline min--max scales each stream on all of its samples (\texttt{exp\_sota\_comparison.py}, line \SupScaleLine), so future minima and maxima enter the features. On the paper's Agrawal stream, up to \SupScaleOutside\% of later samples fall outside a feature's warm-up range. \emph{Handling:} the scaler is fitted on the 200 warm-up samples only and clipped to $[0, 1]$. This changes the six published accuracies by at most \ScalingEffectMax{} (Table~\ref{tab:reproduction}).
+
+\emph{S4: A drift stream without a concept change.} The paper lists ConceptDrift\_Agrawal as a stream with gradual drift (Sec.~V-B), but both of its Agrawal generators use classification function~0, so only the input seed changes. All \SupCdaShare\% of its \SupCdaN{} labels follow function~0, and the class-1 rate is \SupCdaBefore{} before the switch point and \SupCdaAfter{} after it. \emph{Handling:} it is used only as the stationary control.
+
+\emph{S5: Paper and code.} (a)~The paper describes the Safe consequent as a damped recursive least-squares update of a score matrix (Sec.~IV-B, Eq.~(12)); the code keeps decayed class counts per rule~\eqref{eq:counts}. (b)~The paper describes per-rule feature weights adapted online (Sec.~IV-A); the code copies one global weight vector into a rule only when the rule is created, so existing rules never change their weights. This underlies the activation bound in Section~\ref{sec:discussion}. (c)~The paper's safe update bounds changes of antecedent parameters (Sec.~IV-B, Eq.~(11)); in the code, centres and widths change without such a bound, and the only gates (\texttt{act\_min\_update}, \texttt{dist\_safe\_factor}) decide which rules' counts are updated. (d)~The paper removes the ``least relevant'' rule when the budget is exceeded (Sec.~IV-A); the code removes the least-supported one. \emph{Handling:} as agreed with the instructor, the repository implementation is the reference, and Section~\ref{sec:baseline} describes it.
+
+\emph{S6: Tie-break after a reset.} If every rule's counts are zero, every rule votes $[0.5, 0.5]$, the vote is tied, and \texttt{np.argmax} returns class~0 whatever the input. After the counts of a trained model were set to zero, \SupTieAfter\% of its predictions were class~0, also for a model trained on inverted labels, which had predicted class~0 in \SupTieInvBefore\% of the same samples before the reset. \emph{Handling:} the reset effects at \texttt{act\_min\_update} $\ge 0.7$, where counts stay zero, are reported unchanged but interpreted as this artefact (Section~\ref{sec:res-e2}).
+
+\emph{Reproduction.} The code, the frozen protocol with its deviations log, the saved runs and the scripts that build every table and figure accompany this paper. From the folder \texttt{t13/}, with Python and the pinned packages, the commands below run the tests, the main campaign (three shards), the Elec2 run, the reproduction of the published accuracies, the \texttt{act\_min\_update} analysis, the validation runs and the post-hoc weight check, and then rebuild the paper:
+{\scriptsize
+\begin{verbatim}
+python -m pip install -r requirements.txt
+python -m pytest tests
+python run_experiments.py --tag A \
+    --streams agrawal_abrupt sea_abrupt
+python run_experiments.py --tag B \
+    --streams agrawal_gradual twod_abrupt
+python run_experiments.py --tag C \
+    --streams cda_stationary
+python run_elec2.py
+python reproduce_published.py
+bash run_e2.sh
+bash run_e3.sh
+python rule_weights_check.py
+bash make_all.sh
+cd paper && latexmk -pdf main.tex
+\end{verbatim}
+}
+\noindent The runners refuse to overwrite existing results. \texttt{make\_all.sh} rebuilds every table, figure and in-text number of this paper from the saved runs, without rerunning the experiments.
 
 % ============================================================
 % COURSE-GUIDE: REFERENCES
