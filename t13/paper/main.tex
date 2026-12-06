@@ -307,53 +307,138 @@ Table~\ref{tab:hyperparameters} gives every setting. The baseline files come fro
 
 % ============================================================
 \section{Results and Discussion}
+\label{sec:results}
 % ============================================================
 % COURSE-GUIDE: RESULTS = what happened. DISCUSSION = why it may have happened.
 % COURSE-GUIDE: Every major figure/table should answer an RQ, hypothesis, or methodological claim.
 % COURSE-GUIDE: Negative results are valid when the experiment is rigorous.
 % COURSE-GUIDE: Do not use causal language unless the design supports causal inference.
 % COURSE-GUIDE: The subsections below are a menu; combine/remove them when scientifically justified.
+Subsections~\ref{sec:res-forgetting}--\ref{sec:res-elec2} report what happened; Subsection~\ref{sec:discussion} interprets it. Unless stated otherwise, effects are median paired differences over the 10 seeds against the same-family baseline, in accuracy points, with bootstrap 95\% confidence intervals in brackets and $^{*}$ marking a Holm-adjusted $p < 0.05$ (Section~\ref{sec:stats}).
 
-\subsection{Predictive Performance}
-\textbf{DELETE BEFORE SUBMISSION:} Report the predictive evidence that directly addresses the research question. Do not describe every number in a table; emphasize relevant patterns and uncertainty.
+\subsection{Drift-Triggered and Fixed Forgetting After the Drift}
+\label{sec:res-forgetting}
+% COURSE-GUIDE: Report the predictive evidence that directly addresses the research question.
+Table~\ref{tab:effects} gives every policy on the four drift streams and Fig.~\ref{fig:windowed} the windowed accuracy on Agrawal abrupt and 2-D.
 
-% COURSE-GUIDE: Example syntax only. The values below are deliberately non-scientific dummy values.
-\begin{table}[htbp]
-\caption{DELETE BEFORE SUBMISSION: Dummy Result Values for LaTeX Syntax Only}
+\emph{Oracle reset.} On Agrawal abrupt, the oracle reset raised accuracy by \ResetGain{} [\ResetGainLo, \ResetGainHi] over the first 500 samples after the drift and by \ResetGainK{} [\ResetGainKLo, \ResetGainKHi] over the first 1,000, with no change in the stable period (it acts only at the drift). Without the rule budget the gain was \ResetGainSU{} [\ResetGainSULo, \ResetGainSUHi]. As a mean with its own interval, the 5-rule gain is \RevGMean{} [\RevGLo, \RevGHi]. Fig.~\ref{fig:windowed}a shows where the gain comes from: the reset removes most of the dip of the baseline in the first few hundred samples, after which the two curves coincide. On the other three streams the oracle reset changed early post-drift accuracy by \ResetGainAgrG{} (gradual), \ResetGainSea{} (SEA) and \ResetGainTwod{} (2-D), none significant.
+
+\emph{Fixed faster forgetting.} Fixed $\lambda = 0.95$ raised early post-drift accuracy on Agrawal abrupt by \FastGain{} [\FastGainLo, \FastGainHi], but over 1,000 samples the difference was \FastGainK{} [\FastGainKLo, \FastGainKHi], and stable-period accuracy fell by \FastStable{} [\FastStableLo, \FastStableHi] ($p_{\mathrm{Holm}} = \FastStablePHolm$). On the other three streams its stable-period differences were also negative in every seed but not significant after Holm over 24 tests ($p_{\mathrm{Holm}} \ge \FastStableOtherPHolm$); in a post-hoc sensitivity analysis that corrects only over the 8 tests that are not zero by construction, all four are significant ($p_{\mathrm{Holm}} = \RevDPHolmEight$). Fixed $\lambda = 0.90$ lowered stable-period accuracy on every stream (from \SlowStableMin{} to \SlowStableMax{}, all significant) and accuracy over the first 1,000 post-drift samples on Agrawal abrupt (\SlowKAgrA) and gradual (\SlowKAgrG). Faster fixed forgetting also made the rules' class distributions change more: on Agrawal abrupt the class-probability change per 100 stable-period samples rose from \CpBase{} ($\lambda = 0.99$) to \CpFast{} ($0.95$) and \CpSlow{} ($0.90$), and the difference was significant in all \CpTestsAll{} comparisons (both $\lambda$ values, both Safe families, every stream).
+
+\emph{Two-state and ADWIN-triggered policies.} No two-state variant improved accuracy. The oracle two-state lost \OracleTwoAgrG{} [\OracleTwoAgrGLo, \OracleTwoAgrGHi] on Agrawal gradual. Measured over the 500 samples after its first alarm, ADWIN two-state lost \AdTwoAlarmAgrA{} on Agrawal abrupt and \AdTwoAlarmAgrG{} on Agrawal gradual, while ADWIN reset changed accuracy by \AdResetAlarmAgrA{} on Agrawal abrupt and by $+0.0$ elsewhere. The two-state loss is also found with the alarm-aligned mean ($\RevATwo$ points, $p_{\mathrm{Holm}} = \RevATwoPHolm$) and on Agrawal gradual with windows outside the transition ($\RevBTwo$, $p_{\mathrm{Holm}} = \RevBTwoPHolm$).
+
+\begin{table*}[t]
+\caption{Effect of each forgetting policy against its same-family baseline (S5, or SU for the SU row), $n = 5{,}000$, 10 seeds: median paired difference [bootstrap 95\% CI]; $^{*}$ Holm-adjusted $p < 0.05$ (24 tests per metric for S5, 12 for SU). $t_d$: drift; $t_a$: first post-drift ADWIN alarm (ADWIN variants only); stable: samples 200--2,500. $\Delta$ rec\_drift: recovery time to the finish line, negative = faster. Oracle and ADWIN variants are identical to the baseline before they act, so their stable-period difference is zero by construction.}
+\label{tab:effects}
 \centering
-\begin{tabular}{lcc}
-\toprule
-Method & Metric 1 & Metric 2 \\
-\midrule
-Baseline & 0.50 & 10 \\
-Proposed & 0.50 & 10 \\
-\bottomrule
-\end{tabular}
-\label{tab:dummy_results}
+\scriptsize
+\input{tables/effects}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_windowed_accuracy.pdf}
+\caption{Windowed accuracy (last 200 samples) over the stream, mean of 10 seeds, $n = 5{,}000$, drift at 2,500. (a) Agrawal abrupt, 5-rule Safe: baseline, fixed $\lambda = 0.90$, oracle two-state and oracle reset. (b) 2-D abrupt: 5-rule Safe, uncapped Safe with and without the oracle reset, and ENF-UnimPA. Dotted lines: majority-class rate in the 500 samples before and after the drift.}
+\label{fig:windowed}
+\end{figure*}
+
+\subsection{Recovery Time and Detection}
+\label{sec:res-recovery}
+% COURSE-GUIDE: Adapt this to drift recovery, anomaly signals, interpretability, imbalance, operator behaviour, etc.
+Table~\ref{tab:recovery} and Fig.~\ref{fig:recovery} summarise recovery and detection. The baseline's median rec\_drift was \RecBaseAgrA{} samples on Agrawal abrupt and \RecBaseAgrG{} on Agrawal gradual. On SEA and 2-D it sat at the 199-sample floor (\FloorSea{} and \FloorTwod{} of 10 seeds), and so did most variants: between \FloorSeaTwodMin{} and \FloorSeaTwodMax{} of 10 seeds per variant. On these two streams, recovery times therefore cannot separate the policies. On Agrawal abrupt, the oracle reset recovered \ResetRec{} [\ResetRecLo, \ResetRecHi] samples sooner than the baseline ($p = \ResetRecP$), but this does not survive Holm's correction over \ResetRecFamily{} tests ($p_{\mathrm{Holm}} = \ResetRecPHolm$); the same holds for fixed $\lambda = 0.95$ (\FastRec{} [\FastRecLo, \FastRecHi], $p_{\mathrm{Holm}} = \FastRecPHolm$).
+
+ADWIN raised no alarm before the drift in any run (\FalseAlarmRuns{} runs with a false alarm). It detected the drift in \DetAgrA{} of 10 seeds on Agrawal abrupt (median delay \DelayAgrA{} samples), \DetAgrG{} on Agrawal gradual (\DelayAgrG), \DetSea{} on SEA (\DelaySea) and \DetTwod{} on 2-D. Measured from the same alarm, neither ADWIN policy recovered faster than the baseline on the Agrawal streams ($\Delta$ rec\_detect $+0$). On SEA, all \BeforeSea{} detected runs had already recovered before the alarm. On Agrawal abrupt, \BeforeAgrA{} of 10 runs had; in the other \ShareNResetAgrA{}, the median part of the recovery time spent before the alarm (detection share) was \ShareTwoStateAgrA{} samples for the two-state and \ShareResetAgrA{} for the reset policy.
+
+\begin{table}[t]
+\caption{Recovery and detection, 5-rule Safe, $n = 5{,}000$. Baseline: median rec\_drift (samples) and seeds at the 199-sample floor. ADWIN: runs with a false alarm before the drift (on the control: any alarm), detected runs, median detection delay, runs recovered before the alarm (two-state / reset), and median $\Delta$ rec\_detect against the baseline measured from the same alarm (two-state / reset; -- = fewer than 6 pairs).}
+\label{tab:recovery}
+\centering
+\scriptsize
+\input{tables/recovery}
 \end{table}
 
-\subsection{Structural and Complexity Analysis}
-% COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
-\textbf{DELETE BEFORE SUBMISSION:} Report structural evidence if it helps answer the RQ. A performance-neutral result may still be important if the model becomes smaller, more stable, faster, or more interpretable.
-
-\subsection{Topic-Specific Analysis}
-% COURSE-GUIDE: Adapt this to drift recovery, anomaly signals, interpretability, imbalance, operator behaviour, etc.
-\textbf{DELETE BEFORE SUBMISSION:} Add the analysis that is unique to your topic and cannot be captured by generic predictive metrics alone.
-
-% COURSE-GUIDE: Example figure syntax using a placeholder box; replace it with an actual exported figure.
-\begin{figure}[htbp]
+\begin{figure*}[t]
 \centering
-\fbox{\parbox[c][2.6cm][c]{0.88\columnwidth}{\centering\textbf{DELETE BEFORE SUBMISSION}\\Example figure placeholder.\\Replace with a scientific figure generated from your experiment.}}
-\caption{DELETE BEFORE SUBMISSION: Example caption stating what is shown and under which experimental context.}
-\label{fig:dummy_placeholder}
-\end{figure}
+\includegraphics[width=\textwidth]{figures/fig3_recovery.pdf}
+\caption{Recovery time of the 5-rule Safe per stream and variant, $n = 5{,}000$. Blue: rec\_drift (from the drift); orange: rec\_detect (from the first ADWIN alarm; $n/10$ = runs with a value). Dots: seeds; bars: medians; dotted line: the 199-sample floor. Finish line: the baseline's last-500 accuracy $- 0.05$.}
+\label{fig:recovery}
+\end{figure*}
 
-\subsection{Statistical Analysis}
-% COURSE-GUIDE: Include a statistical procedure only when justified by the experimental design.
-% COURSE-GUIDE: Report effect sizes/uncertainty where appropriate; do not equate p-value with practical importance.
-\textbf{DELETE BEFORE SUBMISSION:} Describe and report statistical comparisons if your experiment requires them; otherwise explain why descriptive evidence is sufficient.
+\subsection{Cost of Unnecessary Forgetting and Runtime}
+\label{sec:res-control}
+% COURSE-GUIDE: Examples: rule count, active features, pruning/merge events, operator distribution, stability, memory/time.
+On the stationary control (Table~\ref{tab:control}), ADWIN raised no alarm in any run (\CtrlAlarmRuns{} runs), so both ADWIN policies behaved exactly as the baseline. Actions forced at the nominal point lowered accuracy over the next 500 samples: oracle two-state \CtrlTwoState{}, oracle reset \CtrlReset{}; fixed $\lambda = 0.90$ and $0.95$ lost \CtrlSlow{} and \CtrlFast{} over the same window. The 5-rule Safe needed \MsSFive{} ms per sample, the uncapped Safe \MsSU{} ms (it ended with \RulesSUMin{}--\RulesSUMax{} rules on average, depending on the stream) and PA \MsPA{} ms; the detector and policy added at most \MsDetMax{} ms per sample.
+
+\begin{table}[t]
+\caption{Stationary control (ConceptDrift\_Agrawal construction, no concept change; 10 seeds) and runtime. Alarms: runs with at least one (false) alarm. $\Delta$ next 500: median accuracy difference to the same-family baseline after the nominal point 2,500 ($^{*}$ Holm $p < 0.05$). Runtime: mean over the five streams of the main campaign, ms per sample; detector = ADWIN update and policy action.}
+\label{tab:control}
+\centering
+\scriptsize
+\input{tables/control_runtime}
+\end{table}
+
+\subsection{What the 5-Rule Model Predicts}
+\label{sec:res-mechanism}
+Table~\ref{tab:mechanism} reports the mechanism diagnostics over the 500 samples before the drift. On Agrawal (abrupt and gradual) and SEA, the 5-rule Safe's accuracy equalled the majority-class rate, $\kappa$ was $0.00$, and its predictions agreed with the EW majority-class predictor in every sample (agreement 1.000). All rules fired almost equally (normalised activation entropy \EntropyMin--\EntropyMax), and rule purity was close to the majority rate. The model never passed the learnability gate on these streams, and neither did the uncapped Safe or PA on Agrawal. On 2-D, accuracy was above the majority rate, agreement with the EW predictor fell to \AgreeTwod, and the gate was passed in 2 (S5), 8 (SU) and 10 (PA) of 10 seeds. In every stable period, the rule turnover of the 5-rule Safe was \TurnoverSFive: it kept the same five rules.
+
+\begin{table}[t]
+\caption{Mechanism diagnostics of the 5-rule Safe baseline, 500 samples before the drift, mean of 10 seeds. Agree EW: share of predictions equal to those of the EW majority-class predictor ($\lambda = 0.99$, ignores $\mathbf{x}$). Entropy: normalised activation entropy (1 = all rules fire equally). Purity: support-weighted rule purity. Gate: seeds passing the learnability gate for S5 / SU / PA.}
+\label{tab:mechanism}
+\centering
+\scriptsize
+\input{tables/mechanism}
+\end{table}
+
+\subsection{Validation at $n = 20{,}000$ and With 30 Seeds}
+\label{sec:res-e3}
+At the stream length of the UnimNeuron experiments (Table~\ref{tab:e3}, Fig.~\ref{fig:e3}), the oracle-reset gain on Agrawal abrupt was \EThreeResetGain{} [\EThreeResetGainLo, \EThreeResetGainHi], as at $n = 5{,}000$, and its recovery-time gain, \EThreeResetRec{} [\EThreeResetRecLo, \EThreeResetRecHi] samples, was significant. Over the 500 post-drift samples, the reset reached an accuracy of \LvAgrResetPost{} against \LvAgrBasePost{} for the baseline, while the majority-class rate of the new concept in the same window was \LvAgrMajPost. ADWIN detected the drift in \EThreeDet{} seeds (median delay \EThreeDelay); measured from the alarm, ADWIN reset changed accuracy by \EThreeAdResetAlarm{} (not significant) and ADWIN two-state by \EThreeAdTwoAlarm. Fixed $\lambda = 0.95$ again gained early and lost in the stable period and overall.
+
+On 2-D, the uncapped Safe dropped from \LvTwodSUPre{} (500 samples before the drift) to \LvTwodSUPost{} (500 after) and was at \LvTwodSULast{} in the last 500 samples, 10,000 samples later; the oracle reset changed early post-drift accuracy by \EThreeTwodReset. PA went from \LvTwodPAPre{} to \LvTwodPAPost{} and back to \LvTwodPALast, and its overall accuracy exceeded the uncapped Safe's by \EThreePAacc{} [\EThreePAaccLo, \EThreePAaccHi].
+
+In the confirmatory check with \ThirtySeedsPairs{} new seeds (Agrawal abrupt, $n = 5{,}000$), the oracle reset gained \ThirtySeedsGain{} [\ThirtySeedsGainLo, \ThirtySeedsGainHi] over the first 500 post-drift samples and recovered \ThirtySeedsRec{} [\ThirtySeedsRecLo, \ThirtySeedsRecHi] samples sooner, both with $p_{\mathrm{Holm}} = \ThirtySeedsGainPHolm$.
+
+\begin{table*}[t]
+\caption{Validation at $n = 20{,}000$ (drift at 10,000; 10 seeds): median paired difference [bootstrap 95\% CI] against the same-family baseline (S5 on Agrawal, SU on 2-D), next to the same window at $n = 5{,}000$ (median only; CI in Table~\ref{tab:effects}); stable: median only. $^{*}$ Holm $p < 0.05$ within each metric and scenario (Agrawal: 4 tests, 2 for alarm windows; 2-D: 2 tests, 1 for rec\_drift). PA's recovery is measured to its own level and is not compared.}
+\label{tab:e3}
+\centering
+\scriptsize
+\input{tables/e3}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_e3.pdf}
+\caption{Validation at $n = 20{,}000$, drift at 10,000: windowed accuracy (last 200 samples), mean of 10 seeds. (a) Agrawal abrupt, 5-rule Safe; (b) the same, around the drift; (c) 2-D abrupt, uncapped Safe and ENF-UnimPA. Dotted lines: majority-class rate before and after the drift.}
+\label{fig:e3}
+\end{figure*}
+
+\subsection{Separate Analysis: the Update Gate \texttt{act\_min\_update}}
+\label{sec:res-e2}
+Table~\ref{tab:actmin} and Fig.~\ref{fig:actmin} report the sweep, with the published $0.3$ as the baseline. At $0.3$ and $0.5$, every rule's counts were updated at every sample on Agrawal and SEA (update rate 1.000), and the two settings gave identical results there; on 2-D the update rate at $0.5$ was \UpdHalfTwod. From $0.7$ on (Agrawal, SEA) and from $0.8$ on (2-D), updates almost stopped: the update rate fell to between \UpdLowMin{} and \UpdLowMax. Activation entropy stayed between \EntActMin{} and \EntActMax{} at every value. Purity rose above the majority rate (by \PurLowMin{} to \PurLowMax) only at the values where updates had almost stopped.
+
+At these values the oracle reset produced large effects of opposite sign: \TieAgrA{} on Agrawal abrupt (not significant) and \TieSea{} on SEA (gate value $0.7$). In \TieSeedsAgrA{} of 10 seeds on Agrawal abrupt and \TieSeedsSea{} of 10 on SEA, the model predicted class~0 in at least 99\% of the 500 samples after the reset, against a class-0 share of \TieBaseShareAgrA{} and \TieBaseShareSea{} for the base model at the same gate value. This descriptive count was added after the runs.
+
+\begin{table}[t]
+\caption{Separate analysis of \texttt{act\_min\_update} (5-rule Safe; the published 0.3 is the baseline). Rows per stream: update rate (share of samples in which at least one rule's counts changed), purity minus majority rate and agreement with the EW majority-class predictor (base variant, 500 pre-drift samples, mean of 10 seeds; $^{*}$ differs from 0.3, Holm over 16 tests), and the oracle-reset effect over $[t_d, t_d{+}500)$ against the base at the same value (median, points; $^{*}$ Holm over 12 tests per value, not corrected across values).}
+\label{tab:actmin}
+\centering
+\scriptsize
+\input{tables/actmin}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_actmin.pdf}
+\caption{Separate analysis of \texttt{act\_min\_update} (5-rule Safe; 0.3 = published), median and interquartile range over 10 seeds: (a) update rate, (b) purity minus majority rate, (c) agreement with the EW majority-class predictor, all on the 500 pre-drift samples; (d) oracle-reset effect over the first 500 post-drift samples. At values where the update rate is near zero, the effects in (d) reflect a tied vote that returns class 0 (supplementary item S6), not learning.}
+\label{fig:actmin}
+\end{figure*}
+
+\subsection{Real-Data Check (Elec2)}
+\label{sec:res-elec2}
+On the single Elec2 run, the 5-rule Safe reached an accuracy of \ElBase{}, fixed $\lambda = 0.95$ \ElFast{} and fixed $\lambda = 0.90$ \ElSlow. ADWIN two-state reached \ElAdTwo{} (\ElAlarms{} alarms) and ADWIN reset \ElAdReset; the uncapped Safe \ElSUBase{} and PA \ElPA. The no-change predictor, which repeats the previous label, reached \ElNoChange. With one run and no known drift point, these values are descriptive only.
 
 \subsection{Discussion}
+\label{sec:discussion}
 % COURSE-GUIDE: Suggested pattern: observation -> mechanism -> literature connection -> trade-off -> limitation.
 % COURSE-GUIDE: Explicitly discuss unexpected and negative results.
 \textbf{DELETE BEFORE SUBMISSION:} Interpret the evidence, connect it to the model mechanisms and related work, discuss trade-offs, and state the limits of generalization.
