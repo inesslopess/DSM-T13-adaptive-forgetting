@@ -543,6 +543,7 @@ macro("RulesSUMax", f"{runs[runs.variant == 'SU_base_0.99'].groupby('stream').n_
 
 # ------------------------------------------------------------------ main-result and other in-text numbers (n = 5,000)
 macro_test("ResetGain", rec_t("agrawal_abrupt", "S5_oracle_reset", "deficit_post500"))
+macro("ResetGainAbs", raw(100 * rec_t("agrawal_abrupt", "S5_oracle_reset", "deficit_post500").median_diff, 1))   # no star (abstract)
 macro_test("ResetGainK", rec_t("agrawal_abrupt", "S5_oracle_reset", "deficit_post1000"))
 macro_test("ResetGainSU", rec_t("agrawal_abrupt", "SU_oracle_reset", "deficit_post500"))
 macro_test("ResetRec", rec_t("agrawal_abrupt", "S5_oracle_reset", "rec_drift"), scale=1, dec=0, p=True)

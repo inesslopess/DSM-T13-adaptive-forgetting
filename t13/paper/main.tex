@@ -46,7 +46,7 @@ Lisbon, Portugal}
 % COURSE-GUIDE: (4) experimental setting, (5) principal result, (6) significance.
 % COURSE-GUIDE: Avoid vague phrases such as "excellent results"; report the central evidence.
 \begin{abstract}
-\textbf{DELETE BEFORE SUBMISSION:} Replace this paragraph with a self-contained abstract summarizing the problem, research question, method or investigation, experimental setting, principal finding, and significance.
+After a concept drift, an evolving classifier must recover quickly. ENF-UnimSafe, an evolving neuro-fuzzy classifier of the UnimNeuron line, forgets its rules' class counts only at a fixed rate, \texttt{forget\_counts} $= 0.99$. We ask whether a drift-triggered forgetting policy can shorten its recovery without lowering stable-period accuracy and, if not, what limits recovery. Leaving the published code unchanged, we apply two policies from outside the model, a temporary faster forgetting factor and a reset of all class counts. They are triggered by an oracle at the true drift point (an upper bound) or by the ADWIN detector, and compared with fixed faster forgetting. The prequential evaluation covers four synthetic drift streams, a stationary control and Elec2, with 10 seeds and Holm-corrected paired Wilcoxon tests. With ADWIN as the trigger, neither policy improved post-drift accuracy or recovery time, and fixed faster forgetting lowered stable-period accuracy. Only the oracle reset helped, and only on the stream whose majority class changed abruptly: by \ResetGainAbs{} accuracy points over the first 500 post-drift samples, confirmed at 20,000 samples and on 30 new seeds. Diagnostics show why: the published 5-rule model behaves as an exponentially weighted majority-class predictor on three of four streams, because its surviving rules keep their initial feature weights and fire almost equally. Forgetting therefore only re-estimates the class prior, and the ADWIN alarm arrives after the baseline has already switched to the new majority class. For this model, recovery is limited by what the rules can represent rather than by the forgetting factor.
 \end{abstract}
 
 % ============================================================
@@ -54,7 +54,7 @@ Lisbon, Portugal}
 % ============================================================
 % COURSE-GUIDE: Choose specific searchable terms that represent your study.
 \begin{IEEEkeywords}
-data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE BEFORE SUBMISSION
+data streams, concept drift, forgetting factor, drift detection, evolving neuro-fuzzy systems, UnimNeuron, prequential evaluation
 \end{IEEEkeywords}
 
 % ============================================================
