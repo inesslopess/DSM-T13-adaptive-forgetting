@@ -210,9 +210,10 @@ Fig. 1 (2 panels) and Fig. 5 (3 panels) are wide, so they go in `figure*` (full 
 8. **Mean vs. median.** Status doc and Table 1 quote the mean (+3.6); Tables 4–6 the median (+3.5). → Median
    everywhere in the paper (see Conventions), mean only in the robustness sentence.
 
-## 7. Literature still to verify (step 5; nothing is cited until checked at the publisher/DOI)
-Already used in M8, to re-verify: Lughofer & Angelov 2011 (Appl. Soft Comput. 11(2)); Gama et al. 2014 (ACM CSUR
-46(4)); Bifet & Gavaldà 2007 (ADWIN, SIAM SDM); Žliobaitė 2013 (arXiv:1301.3524); Holm 1979; Montiel et al. 2021
-(River, JMLR). Candidates: Lu et al. (learning under concept drift review, IEEE TKDE); EFS-SLAT; online bagging of
-evolving fuzzy systems; Angelov & Filev (eTS); Agrawal et al. 1993 (Agrawal generator); Street & Kim 2001 (SEA);
-Harries 1999 / Gama et al. 2004 (Elec2); Demšar 2006 (non-parametric tests); Gama et al. 2013 (prequential evaluation).
+## 7. Literature (verified in step 5, 6 Dec)
+All 30 new entries in `references.bib` were checked against the DOI record (Crossref) and/or the publisher's page
+before being cited; the log with the source for each is `references_verification.md`. Content was read from the
+abstract wherever a sentence describes what a paper does. Not cited: Harries 1999 (Elec2 technical report; no
+publisher/DOI record found), left as `% TODO verify` in the Setup. Blocked sites were not worked around
+(dblp.org bot check, ScienceDirect 403); for the two Elsevier papers whose abstract could not be opened, the text
+says only what the title or a repository abstract states (ge2020learning, lughofer2011handling).
