@@ -1,0 +1,57 @@
+{
+  "baseline": {
+    "commit": "668ab69fa7cf121a4be3bda4432b95cbc51c3447",
+    "ENF_UnimNeuron_Safe.py": "6fefb59646d5c1da1811ce630cfb5feb777d26727b92926f2ecb48361e68284e",
+    "ENF_UnimNeuron_PA.py": "72dd47df9a8e8358ed39eb019ae09c0ee7a92fe86a1f26c57e79e0670848b90a"
+  },
+  "safe_config": {
+    "max_rules": 5,
+    "e": 0.5,
+    "alpha_add": 0.3,
+    "tau_merge": 0.62,
+    "act_min_update": 0.8,
+    "dist_safe_factor": 3.0,
+    "forget_counts": 0.99,
+    "min_rules_for_merge": 5,
+    "min_support_for_merge": 10,
+    "buffer_size_separability": 200
+  },
+  "pa_config": {
+    "max_rules": null,
+    "e": 0.5,
+    "act_min_update": 0.3,
+    "dist_safe_factor": 3.0,
+    "C": 0.25
+  },
+  "gradual_width": 500,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "n": 5000,
+  "drift_at": 2500,
+  "warmup": 200,
+  "river_installed": true,
+  "python": "3.11.16",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "numpy": "2.2.6",
+  "pandas": "3.1.1",
+  "variants": [
+    "S5_base_0.99",
+    "S5_oracle_reset",
+    "S5_oracle_2st",
+    "S5_adwin_reset"
+  ],
+  "streams": [
+    "agrawal_gradual"
+  ],
+  "runtime_s": 36.7
+}
