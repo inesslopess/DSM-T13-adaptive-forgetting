@@ -58,6 +58,6 @@ fig.savefig(R / "figures" / "fig1_windowed_accuracy.png", dpi=220)
 plt.close(fig)
 PF.mkdir(parents=True, exist_ok=True)
 fig = draw((7.16, 2.55), k=0.72, paper=True)
-fig.savefig(PF / "fig1_windowed_accuracy.pdf")
+fig.savefig(PF / "fig1_windowed_accuracy.pdf", metadata={"CreationDate": None})  # no timestamp: same bytes on every rebuild
 plt.close(fig)
 print("ok")

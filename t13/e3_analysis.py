@@ -257,6 +257,6 @@ plt.close(fig)
 PF = Path(__file__).resolve().parent / "paper" / "figures"
 PF.mkdir(parents=True, exist_ok=True)
 fig = draw((7.16, 2.85), k=0.66, paper=True)
-fig.savefig(PF / "fig5_e3.pdf")
+fig.savefig(PF / "fig5_e3.pdf", metadata={"CreationDate": None})  # no timestamp: same bytes on every rebuild
 plt.close(fig)
 print("figure: results/figures/fig5_e3.png")
