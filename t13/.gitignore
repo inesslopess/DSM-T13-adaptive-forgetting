@@ -1,3 +1,6 @@
 # run logs and pytest cache
 log_*.txt
 .pytest_cache/
+
+# the instructor's published UnimNeuron paper (read for checking; not redistributed in this repo)
+UnimNeuron-paper.pdf
