@@ -478,6 +478,41 @@ macro("CpSlow", f3(cp["agrawal_abrupt", "S5_fixed_0.90"]))
 cpt = WH[(WH.metric == "cp_change_stable") & WH.variant.str.contains("fixed")]
 macro("CpTestsSig", int((cpt.p_holm < 0.05).sum())); macro("CpTestsAll", len(cpt))
 
+# ------------------------------------------------------------------ Discussion support (post-hoc, descriptive; PROTOCOL 6 Dec)
+# (a) feature weights and largest activation of the 5-rule baseline (rule_weights_check.py)
+HW = pd.read_csv(R / "review" / "H_rule_weights.csv")
+assert HW.preds_match_saved.all()
+for st in DRIFT_S:
+    h = HW[HW.stream == st]
+    macro(f"WUniSeeds{KEYS[st]}", int(h.all_w_uniform.sum()))
+    macro(f"WBound{KEYS[st]}", f3(h.bound.iloc[0]))
+    assert (h[h.all_w_uniform].max_act_max <= h.bound.iloc[0] + 1e-9).all()   # the bound holds where w = 1/d
+macro("WUniSeedsAll", int(HW.all_w_uniform.sum())); macro("WRunsAll", len(HW))
+
+
+# (b) when the baseline's prediction first switches to class 0 after the drift (saved predictions)
+def first_zero_after_drift(st, seed, v="S5_base_0.99"):
+    z = np.where(PS[f"pred__{st}__{seed}__{v}"][DRIFT:] == 0)[0]
+    return int(z[0]) if len(z) else None
+
+
+PS = {}
+for tag in "ABC":
+    with np.load(R / f"per_sample_{tag}.npz") as z:
+        PS.update({k: z[k] for k in z.files if k.startswith("pred__")})
+sw = [first_zero_after_drift("agrawal_abrupt", k) for k in SEEDS]
+macro("SwitchAgrA", f"{np.median(sw):.0f}"); macro("SwitchAgrAMin", min(sw)); macro("SwitchAgrAMax", max(sw))
+macro("SeaNeverZero", sum(first_zero_after_drift("sea_abrupt", k) is None for k in SEEDS))
+
+
+def zero_share(st, v, a, b):
+    return np.mean([np.mean(PS[f"pred__{st}__{k}__{v}"][DRIFT + a:DRIFT + b] == 0) for k in SEEDS])
+
+
+macro("BaseZeroFirstAgrA", f"{zero_share('agrawal_abrupt', 'S5_base_0.99', 0, 100):.2f}")
+macro("ResetZeroFirstAgrA", f"{zero_share('agrawal_abrupt', 'S5_oracle_reset', 0, 100):.2f}")
+macro("BaseZeroLateAgrA", f"{zero_share('agrawal_abrupt', 'S5_base_0.99', 100, 500):.2f}")
+
 # ------------------------------------------------------------------ Table: stationary control and runtime
 T3 = pd.read_csv(R / "table3_control_runtime.csv").set_index("variant")
 rows = []

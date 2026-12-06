@@ -3,6 +3,8 @@
 # Run from t13/:  bash make_all.sh
 # Order matters: make_figure.py overwrites the fig1 that analyse.py writes, so it runs after it;
 # make_tables.py reads the outputs of every other script, so it runs last.
+# Not run here because it replays the model (about a minute): rule_weights_check.py, which writes
+# results/review/H_rule_weights.csv for make_tables.py (post-hoc diagnostic, PROTOCOL 6 Dec).
 set -euo pipefail
 cd "$(dirname "$0")"
 PY=../.venv/bin/python
