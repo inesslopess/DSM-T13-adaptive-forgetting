@@ -131,6 +131,20 @@ These are method facts. Their evidence is code, the supplementary scripts and th
 | D7 | Stability–plasticity trade-off: faster fixed forgetting buys early post-drift accuracy with lasting stable-period cost and less stable rule class probabilities; a drift-triggered policy is meant to avoid that cost, which only works if the trigger is timely. | R5–R7, R15 | — |
 | D8 | Unnecessary forgetting has a measurable cost, so false alarms would matter; ADWIN avoided them here. | R9, R15 | Only one stationary stream. |
 
+
+**Added in step 4 (6 Dec, post-hoc, descriptive; PROTOCOL entry of 6 Dec):**
+- D1/D6 now also rest on `results/review/H_rule_weights.csv` (`rule_weights_check.py`): in 34 of 40 replayed
+  runs all five rules keep the initial weights 1/d, so activations stay at or below 0.5 + 1/(2d)
+  (0.556 / 0.667 / 0.750), the bound is reached and never exceeded, and these bounds match the gate values at
+  which updates stop (0.7 Agrawal/SEA, 0.8 2-D). Mean rules updated per pre-drift sample at 0.3 = 5.00 of 5
+  (Agrawal, SEA; `e2_runs.csv`). Macros `WUniSeeds*`, `WBound*`, `UpdRulesPubMin`.
+- D2/D3 now also rest on the saved predictions: the baseline's first class-0 prediction after the drift on
+  Agrawal abrupt comes a median of 101 samples later (range 60–135), before ADWIN's median delay of 131;
+  class-0 share in [t_d, t_d+100): baseline 0.12, oracle reset 0.88; baseline never predicts class 0 after the
+  drift on SEA (10/10). Macros `SwitchAgrA*`, `*ZeroFirstAgrA`, `BaseZeroLateAgrA`, `SeaNeverZero`.
+- Stability–plasticity reading of the two-state loss (short memory → noisier prior estimate) and of Elec2
+  (λ = 0.90 closest to the no-change predictor) is interpretation only; worded "would also explain", "suggests".
+- Literature links in the Discussion are `% TODO verify` comments until step 5.
 ---
 
 ## 4. Limitations (Discussion, Conclusions)
