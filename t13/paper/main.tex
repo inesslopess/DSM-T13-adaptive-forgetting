@@ -15,6 +15,8 @@
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
+\input{tables/numbers}
+
 \begin{document}
 
 % ============================================================
@@ -22,16 +24,15 @@
 % ============================================================
 % COURSE-GUIDE: Replace the title with a concise description of your research question.
 % COURSE-GUIDE: Avoid claiming "superior", "best", or "novel" in the title unless the evidence/literature truly supports it.
-\title{DELETE BEFORE SUBMISSION: Your Project Paper Title}
+\title{Drift-Triggered Forgetting of Rule Class Counts\\in the Evolving UnimNeuron Classifier ENF-UnimSafe}
 
 % COURSE-GUIDE: For groups of 4 students, delete Student 5. Add emails/ORCIDs only if required.
 % COURSE-GUIDE: If a target conference later gives different author-block instructions, follow that venue.
 \author{
-\IEEEauthorblockN{Student 1, Student 2, Student 3, Student 4, Student 5}
+\IEEEauthorblockN{Tiago Cruz, Gon\c{c}alo Palhoto, In\^{e}s Lopes, Tiago Mota}
 \IEEEauthorblockA{\textit{NOVA Information Management School (NOVA IMS)} \\
 Universidade NOVA de Lisboa \\
-Lisbon, Portugal \\
-student1@email.example, student2@email.example}
+Lisbon, Portugal}
 }
 
 \maketitle
@@ -108,77 +109,200 @@ data streams, online learning, evolving neuro-fuzzy systems, UnimNeuron, DELETE 
 % COURSE-GUIDE: (B) what limitation/question motivates your project,
 % COURSE-GUIDE: (C) exactly what your group changed, added, measured, or tested.
 
-\subsection{Baseline Architecture}
+\subsection{Baseline Architecture (Published, Unchanged)}
 % COURSE-GUIDE: Describe only baseline components relevant to the RQ.
 % COURSE-GUIDE: Cite the original paper/repository as appropriate.
-\textbf{DELETE BEFORE SUBMISSION:} Describe the baseline mechanism that your work builds on. Include equations, pseudocode, or a diagram only when they materially improve understanding or reproducibility.
+The baseline is ENF-UnimSafe, the evolving neuro-fuzzy classifier of the UnimNeuron research line~\cite{souza2026unimneuron}, in the implementation of the course repository (\texttt{ENF\_UnimNeuron\_Safe.py}, commit \texttt{668ab69}). Everything in this subsection describes that code; none of it was changed by us.
 
-\subsection{Research Motivation and Limitation}
+\emph{Rules and activation.} Each rule $r$ stores a centre $\mathbf{c}_r$, one scalar width $\sigma_r$, a support count $n_r$, a feature-weight vector $\mathbf{w}_r \in [0,1]^d$ and a class-count vector $\mathbf{N}_r \in \mathbb{R}^{C}$ ($C = 2$ here). For an input $\mathbf{x}$, the per-feature membership $a_{rj} = \exp\!\left(-(x_j - c_{rj})^2 / 2\sigma_r^2\right)$ is blended with the neutral element $e$,
+\begin{equation}
+h_{rj} = w_{rj}\, a_{rj} + (1 - w_{rj})\, e ,
+\label{eq:blend}
+\end{equation}
+and the rule activation is the unimum $\mu_r(\mathbf{x}) = U(\mathbf{h}_r)$: the minimum (AND) if every $h_{rj} \le e$, the maximum (OR) if every $h_{rj} \ge e$, and the mean (compensatory) otherwise. With $e = 0.5$, a feature with a small weight keeps $h_{rj}$ close to $0.5$ whatever its membership.
+
+\emph{Structure.} The model keeps a cumulative global mean and mean squared norm of the inputs, which give a global radius $\sigma_g$. A new rule is created when the Chebyshev distance of $\mathbf{x}$ to the global mean is smaller, or larger, than that of every centre, or when $\mathbf{x}$ is farther than $\sigma_g$ (Chebyshev distance) from the nearest centre. Otherwise the nearest rule absorbs $\mathbf{x}$: its centre becomes the running mean of its samples and $\sigma_r \leftarrow 0.8\,\sigma_r + 0.2\,\sigma_g$. Feature weights come from a class-separability score over the last 200 samples, refreshed every 50 samples and copied only into newly created rules (before the first refresh, $w_{rj} = 1/d$). With a rule budget (\texttt{max\_rules}), the least-supported rule is deleted after each creation; since a new rule has support 1, this is usually the rule just created. Two rules are merged only if both have support $\ge 10$. The centres, widths and global statistics have no forgetting.
+
+\emph{Consequent and prediction.} A new rule starts with one-hot counts for the label of the sample that created it. After each sample $(\mathbf{x}_t, y_t)$ the counts are updated only if the strongest activation reaches $\theta_{\mathrm{act}}$ (\texttt{act\_min\_update}); then every rule with $\mu_r \ge 0.5\,\theta_{\mathrm{act}} \max_q \mu_q$ and Chebyshev distance $\le 3\sigma_r$ is updated as
+\begin{equation}
+\mathbf{N}_r \leftarrow \lambda\, \mathbf{N}_r, \qquad N_{r,y_t} \leftarrow N_{r,y_t} + \mu_r(\mathbf{x}_t),
+\label{eq:counts}
+\end{equation}
+where $\lambda$ is the forgetting factor \texttt{forget\_counts}. The prediction is the activation-weighted vote
+\begin{equation}
+\hat{y}(\mathbf{x}) = \arg\max_{k} \sum_r \frac{\mu_r(\mathbf{x})}{\sum_q \mu_q(\mathbf{x})}\, p_{rk}, \qquad \mathbf{p}_r = \frac{\mathbf{N}_r}{\sum_k N_{rk}},
+\label{eq:vote}
+\end{equation}
+with $\mathbf{p}_r$ uniform when $\mathbf{N}_r = \mathbf{0}$. The UnimNeuron paper describes this consequent as a damped recursive least-squares update~\cite{souza2026unimneuron}; the repository implements the class counts of~\eqref{eq:counts}. We study the repository implementation, as agreed with the course instructor, so $\lambda$ is the decay of these counts (supplementary item S5).
+
+\emph{ENF-UnimPA.} The repository's second model uses the same rule-creation, membership and unimum code, with two differences: all feature weights are fixed at 1 (so $h_{rj} = a_{rj}$ in~\eqref{eq:blend}), and the consequent is a linear score $\mathbf{W}^{\top}\boldsymbol{\phi}$ over $\boldsymbol{\phi} = [1, \mu_1/\textstyle\sum_q\mu_q, \dots]$, learned with Passive--Aggressive updates (aggressiveness $C$) under similar activation and distance gates. It has no forgetting factor. We use it unchanged as a reference.
+
+\emph{Published configuration.} We use the configuration of the repository's experiment scripts (Table~\ref{tab:hyperparameters}). These scripts also pass three drift-related arguments to Safe (\texttt{drift\_sensitivity}, \texttt{safe\_threshold}, \texttt{min\_firing\_for\_update}) and three to PA. Both constructors accept them through \texttt{**kwargs} and never read them, so predictions are identical with or without them (supplementary item S1). The published configuration therefore contains no active drift handling: $\lambda = 0.99$ is the only mechanism by which the consequent forgets.
+
+\subsection{Research Motivation}
 % COURSE-GUIDE: State the specific baseline choice or unanswered phenomenon motivating the investigation.
-\textbf{DELETE BEFORE SUBMISSION:} Explain precisely what remains uncertain, limited, untested, or potentially improvable in the baseline for your chosen topic.
+After a concept drift, the class counts of~\eqref{eq:counts} still describe the old concept and fade only at the fixed rate $\lambda$. With $\lambda = 0.99$, the time constant of this memory is $1/(1-\lambda) = 100$ updates. A natural remedy is to forget faster, but only when a drift has occurred, so that the stable-period behaviour of the published model is kept. This is the hypothesis we test (H1): a forgetting policy triggered by a drift signal shortens the recovery of ENF-UnimSafe compared with the fixed $\lambda = 0.99$, at little or no cost in stable periods.
 
-\subsection{Proposed Extension or Investigation}
+An alternative explanation could make H1 fail. If all rules fire almost equally ($\mu_r \approx \mu$ for every $r$) and all are updated at every sample, then by~\eqref{eq:counts} every rule accumulates the same exponentially weighted class frequencies, and the vote~\eqref{eq:vote} reduces to the majority class of the recent labels, independently of $\mathbf{x}$. In that regime, changing $\lambda$ only changes how fast the model re-estimates the class prior. We therefore measure, next to accuracy and recovery, how close the model is to an exponentially weighted majority-class predictor.
+
+\subsection{Proposed Investigation (Our Contribution)}
 % COURSE-GUIDE: Define what state is stored, when adaptation is triggered, new parameters, and what remains unchanged.
 % COURSE-GUIDE: If this is an analysis-only project, explain the new experimental characterization instead of inventing an architectural modification.
-\textbf{DELETE BEFORE SUBMISSION:} Present your extension or investigation precisely enough that another researcher could reproduce it.
+Our contribution is a controlled study of drift-triggered forgetting policies for ENF-UnimSafe, plus diagnostics that test the alternative explanation. All policies act from outside the model: they change only the attribute \texttt{forget\_counts} ($\lambda$) and the arrays $\mathbf{N}_r$ of the existing rules. The baseline files are imported unchanged, and their SHA-256 hashes are checked at every run.
+
+\emph{Policies.} A policy reacts to a trigger at time $t_a$:
+\begin{itemize}
+\item \emph{Two-state}: $\lambda \leftarrow \lambda_{\mathrm{fast}} = 0.90$ for the next $D = 500$ samples, then back to $0.99$.
+\item \emph{Reset}: $\mathbf{N}_r \leftarrow \mathbf{0}$ for every rule, once. Each rule then votes uniformly until its next update.
+\item \emph{Fixed} $\lambda \in \{0.95, 0.90\}$ for the whole stream, without a trigger: a control for faster forgetting alone.
+\end{itemize}
+The only new state is the policy's countdown ($D$) and the detector's window.
+
+\emph{Triggers.} The \emph{oracle} fires once at the true drift point $t_d$. It is not deployable; it is the best case for any detector, so it is an upper bound on what a trigger can give. \emph{ADWIN}, an adaptive-windowing change detector, % TODO verify: cite Bifet & Gavalda 2007 (SIAM SDM) after checking the DOI
+monitors the 0/1 prequential error of the model itself, with $\delta = 0.002$ (River implementation). % TODO verify: cite Montiel et al. 2021 (River, JMLR)
+A trigger and its policy act after the prediction of sample $t_a$ has been scored and before the model learns it (Fig.~\ref{fig:loop}).
+
+\begin{figure}[t]
+\begin{algorithmic}[1]
+\STATE fit min--max scaler on $\mathbf{x}_1,\dots,\mathbf{x}_{200}$; learn them without scoring
+\FOR{$t = 201, \dots, n$}
+\STATE $\hat{y}_t \leftarrow$ \textsc{predict}$(\mathbf{x}_t)$ \hfill (past state only)
+\STATE $c_t \leftarrow [\hat{y}_t = y_t]$ \hfill (score)
+\IF{trigger$(t,\, 1 - c_t)$ fires}
+\STATE policy acts on $\lambda$ or on every $\mathbf{N}_r$
+\ENDIF
+\STATE two-state: restore $\lambda = 0.99$ if $D$ samples have passed
+\STATE \textsc{partial\_fit}$(\mathbf{x}_t, y_t)$ \hfill (unchanged baseline)
+\ENDFOR
+\end{algorithmic}
+\caption{Prequential test-then-train loop with an external forgetting policy. Only the trigger and the policy are ours; prediction and learning are the unchanged baseline code.}
+\label{fig:loop}
+\end{figure}
+
+\emph{Diagnostics (read-only).} To test the alternative explanation we record, without affecting predictions: the predictions of an exponentially weighted (EW) majority-class predictor that decays its two class counts by $0.99$ per sample and ignores $\mathbf{x}$; the normalised entropy of the rule activations; support-weighted rule purity; how much the rules' class distributions change between snapshots; and the share of samples in which at least one rule's counts are updated (Section~\ref{sec:metrics}).
+
+\emph{Separate analysis: the update gate.} With the instructor's approval, we vary \texttt{act\_min\_update} ($\theta_{\mathrm{act}}$), the gate that decides which rules learn, to see whether more selective updates let rules specialise. This is a separate analysis: the published value $0.3$ stays the baseline of every other experiment (Section~\ref{sec:stats}).
+
+\emph{Changes to the evaluation pipeline.} Three decisions differ from the published experiment scripts and are explained in Section~\ref{sec:setup}: the scaler is fitted on the warm-up only, ENF-UnimPA runs without a rule budget, and recovery is measured with new definitions. None of them changes the model code.
 
 % ============================================================
 \section{Experimental Setup}
+\label{sec:setup}
 % ============================================================
 % COURSE-GUIDE: This section should make a FAIR comparison reproducible.
 % COURSE-GUIDE: In stream mining, temporal order and evaluation protocol are part of the method.
 
 \subsection{Datasets and Streams}
 % COURSE-GUIDE: Report source/provenance, sample count, features/classes, temporal order, preprocessing, and whether data are live or replayed.
-\textbf{DELETE BEFORE SUBMISSION:} Describe the streams used and why they are appropriate for the research question.
+Table~\ref{tab:streams} lists the streams. All are binary, generated (replayed) in chronological order without shuffling, with $n = 5{,}000$ samples and one drift at $t_d = 2{,}500$.
+Agrawal and SEA come from River's generators. % TODO verify: cite Agrawal et al. 1993 (IEEE TKDE) and Street & Kim 2001 (KDD) for the generators
+For Agrawal we switch from classification function 0 to function 1 in River's numbering (age only $\to$ age and salary); the gradual version samples the new concept with probability $1/(1 + e^{-4(t - t_d)/W})$, $W = 500$, so $t_d$ is the centre of the transition. SEA switches its threshold from 8 to 7, without label noise. The 2-D stream is our own generator: Gaussian inputs, label $y = [x_1 + a x_2 - b > 0]$ with $(a, b)$ changing from $(0.5, 0)$ to $(-0.8, 0.3)$, and 2\% label noise: a low-dimensional concept with a linear boundary.
 
-% COURSE-GUIDE: Optional dataset summary table. Replace with real values or delete.
-\begin{table}[htbp]
-\caption{DELETE BEFORE SUBMISSION: Example Dataset Summary (Dummy Values)}
+The UnimNeuron experiments use a stream called ConceptDrift\_Agrawal. Both of its halves use Agrawal function 0; only the input seed changes, so there is no concept change (supplementary item S4). We use the same construction as a \emph{stationary control}: any alarm on it is false, and an oracle action at the nominal point $2{,}500$ measures the cost of an unnecessary forgetting action.
+
+The last column of Table~\ref{tab:streams} shows that the drifts also change the class prior. On Agrawal the share of class~1 falls from \PrePosAgrawalAbrupt{} to \PostPosAgrawalAbrupt{}, so the majority class changes; on SEA it rises from \PrePosSeaAbrupt{} to \PostPosSeaAbrupt{}, so the majority class stays the same.
+
+Two further sets are used. For validation at the stream length of the UnimNeuron experiments, Agrawal abrupt and 2-D are generated with $n = 20{,}000$ and $t_d = 10{,}000$ (new streams, not extensions of the shorter ones). The Elec2 electricity-price stream (first 10,000 rows, 8 features, original order) is run once as a descriptive real-data check; % TODO verify: cite Harries 1999 and the Elec2 caveat in Zliobaite 2013 (arXiv:1301.3524)
+it has no known drift point, so no oracle variants are run on it.
+
+\begin{table}[t]
+\caption{Streams ($n = 5{,}000$, one drift at $t = 2{,}500$, 10 seeds). $d$: number of features. Last column: share of class~1 in the 500 samples before and after the drift point (mean over seeds).}
+\label{tab:streams}
 \centering
-\begin{tabular}{lrrr}
-\toprule
-Stream & Samples & Features & Classes \\
-\midrule
-Dummy-A & 1000 & 5 & 2 \\
-Dummy-B & 2000 & 8 & 3 \\
-\bottomrule
-\end{tabular}
-\label{tab:dummy_datasets}
+\footnotesize
+\input{tables/streams}
 \end{table}
 
 \subsection{Evaluation Protocol}
 % COURSE-GUIDE: Explain test-then-train/prequential order when applicable.
 % COURSE-GUIDE: State warm-up, delayed labels, windowed metrics, drift markers, or other choices if used.
-\textbf{DELETE BEFORE SUBMISSION:} Define the exact observation-by-observation evaluation sequence and any protocol-specific settings.
+Evaluation is prequential (test-then-train, Fig.~\ref{fig:loop}): each sample is predicted with the model's current state, scored, and only then learned. Labels arrive without delay. The first 200 samples are a warm-up: they are learned but not scored.
 
-\subsection{Baselines}
+\emph{Warm-up-only scaling.} The published scripts min--max scale each stream with the minimum and maximum of all its samples, so information from the future enters every feature (supplementary item S3). We fit the scaler on the 200 warm-up samples only and clip later values to $[0, 1]$. Two implications follow. First, values outside the warm-up range are clipped, so very large or small values late in the stream are not distinguished; on Elec2 the monotonically increasing date feature becomes constant after the warm-up. Second, the accuracies shift slightly. Table~\ref{tab:reproduction} shows that the published pipeline, run by us, reproduces all six published accuracies to three decimals (column 0), and that warm-up-only scaling (1) and not scoring the warm-up (2) change them by at most \ScalingEffectMax{}.
+
+\begin{table}[t]
+\caption{Reproduction of the published accuracies of ENF-UnimSafe and ENF-UnimPA~\cite{souza2026unimneuron}. (0) published pipeline (whole-stream scaling); (1) scaler fitted on the warm-up only; (2) as (1) and the warm-up not scored, i.e.\ our protocol.}
+\label{tab:reproduction}
+\centering
+\footnotesize
+\input{tables/reproduction}
+\end{table}
+
+\emph{Identical streams and repetitions.} The models are deterministic (their \texttt{random\_state} argument is never used), so repetitions vary the stream generator's seed (0--9). Every variant of a (stream, seed) pair sees exactly the same samples in the same order, which makes all comparisons paired.
+
+\subsection{Baselines and Compared Variants}
 % COURSE-GUIDE: At minimum include the original baseline that you modify/analyse.
 % COURSE-GUIDE: All compared methods must see the same observations in the same order under the same metric definitions.
-\textbf{DELETE BEFORE SUBMISSION:} Identify the comparison methods and explain why each baseline is scientifically relevant.
+Table~\ref{tab:variants} lists the twelve variants. The \emph{baseline} is the published 5-rule Safe with $\lambda = 0.99$ (S5). Each policy is compared with the baseline of its own model family. The fixed-$\lambda$ variants test whether faster forgetting alone is enough; the oracle variants give the best case of a trigger; the ADWIN variants are the deployable version.
+
+The uncapped Safe (SU) is a diagnostic family: it tests whether the 5-rule budget is what limits the model. It is never pooled with S5 in a statistical test.
+
+ENF-UnimPA is a reference with a different consequent, not a competitor. It runs without a rule budget: with \texttt{max\_rules}, the PA code deletes the least-supported rule at any position in the rule list, but trims the weight matrix $\mathbf{W}$ only at its end, so after a deletion some rules use the weight row of a different rule (supplementary item S2). Running PA uncapped avoids this mismatch; the price is that PA has more rules than S5, which we report.
+
+Two simple predictors serve as references: the EW majority-class predictor (on every stream) and, on Elec2, the no-change predictor that repeats the previous label.
+
+\begin{table}[t]
+\caption{Compared variants. S5: Safe with the published 5-rule budget; SU: Safe without a budget (diagnostic family); PA: ENF-UnimPA without a budget (reference).}
+\label{tab:variants}
+\centering
+\footnotesize
+\input{tables/variants}
+\end{table}
 
 \subsection{Metrics}
+\label{sec:metrics}
 % COURSE-GUIDE: Select metrics that answer the RQ: predictive, structural, drift, interpretability, runtime/memory, etc.
-\textbf{DELETE BEFORE SUBMISSION:} Define the metrics and, when not standard, give the formula or exact implementation.
+Let $c_t \in \{0, 1\}$ be the prequential correctness of sample $t$.
+
+\emph{Predictive.} Accuracy over the scored stream, Cohen's $\kappa$, and the majority-class rate; accuracy in the stable period $[200, t_d)$, in the 500 samples before the drift, and in the last 500 samples.
+
+\emph{Post-drift deficit (threshold-free).} For a window $[a, a + m)$, the deficit is the variant's accuracy minus the same-family baseline's accuracy on the same stream and seed, for $m \in \{500, 1{,}000\}$ and $a = t_d$. For ADWIN variants it is also computed from their first post-drift alarm $a = t_a$, comparing both models on that same window.
+
+\emph{Recovery time.} The finish line is $L = L_{\mathrm{ref}} - 0.05$, where $L_{\mathrm{ref}}$ is the same-family baseline's accuracy over the last 500 samples of the same stream and seed, so every variant aims at the same level. From a reference point $s$, the post-reference windowed accuracy is
+\begin{equation}
+A_s(\tau) = \frac{1}{200} \sum_{i = s + \tau - 199}^{s + \tau} c_i, \qquad \tau \ge 199,
+\label{eq:window}
+\end{equation}
+which contains only samples at or after $s$. The recovery time is the first $\tau$ from which the model stays at or above the line for 30 samples:
+\begin{equation}
+\mathrm{rec}(s) = \min\{\tau \ge 199 : A_s(\tau + k) \ge L,\ k = 0, \dots, 29\}.
+\label{eq:rec}
+\end{equation}
+\emph{rec\_drift} uses $s = t_d$. \emph{rec\_detect} uses $s = t_a$ (ADWIN variants only), and the baseline's recovery is measured from the same $t_a$ for the paired comparison. If a run recovered before its alarm, rec\_detect is not defined and the run is counted. The \emph{detection share} is rec\_drift $-$ rec\_detect, the part of the recovery that is detection delay. A run that never recovers is censored at the stream end. The margin $0.05$ is about 1.5 standard deviations of a 200-sample window accuracy for accuracies between 0.5 and 0.75. Because a window must contain only post-reference samples, recovery times have a floor of 199 samples, and differences smaller than about 200 samples are not resolved; the deficit covers that range.
+
+These definitions were fixed on 4 December 2026, before any of their values was computed, following the instructor's feedback. They replace the recovery measure of our frozen protocol, which counted recovery to 95\% of the \emph{pre}-drift level. That measure penalises any policy whose post-drift level is lower: under it, fixed $\lambda = 0.95$ on Agrawal abrupt needed a median of \FrozenRecFast{} samples and recovered in \FrozenRecoveredFast{} of 10 seeds, against \FrozenRecBase{} samples and \FrozenRecoveredBase{} of 10 for the baseline. The old measure remains in our result files for transparency.
+
+\emph{Detection.} Alarms before the drift (false alarms), the share of seeds with a post-drift alarm (detection rate), and the delay of the first post-drift alarm. On the gradual stream, alarms count as post-drift from $t_d$ on.
+
+\emph{Mechanism (500 samples before the drift).} Agreement of Safe's predictions with the EW majority-class predictor; $\kappa$; normalised activation entropy $-\sum_r q_r \ln q_r / \ln R$ with $q_r = \mu_r / \sum_q \mu_q$ (1 when all $R$ rules fire equally); support-weighted rule purity $\sum_r n_r \max_k p_{rk} / \sum_r n_r$; and the \emph{learnability gate}, which interprets a recovery comparison only when pre-drift accuracy is at least the majority rate $+ 0.05$ and the drop after the drift is at least 0.05.
+
+\emph{Stability and structure.} Every 100 samples we take a snapshot of all rules. The \emph{class-probability change} is the support-weighted mean total-variation distance $\frac12 \sum_k |p_{rk}(t_1) - p_{rk}(t_0)|$ over rules present in both snapshots, averaged over the stable period; \emph{rule turnover} is the share of rules in a snapshot that did not exist in the previous one. For the gate analysis, the \emph{update rate} is the share of samples in which at least one rule's counts changed.
+
+\emph{Resources.} Milliseconds per sample for prediction and learning, and separately for the detector and the policy action. Diagnostics are excluded from the timing.
+
+\subsection{Statistical Analysis}
+\label{sec:stats}
+% COURSE-GUIDE: Include a statistical procedure only when justified by the experimental design.
+Each policy is compared with its same-family baseline over the 10 paired seeds with a two-sided Wilcoxon signed-rank test, % TODO verify: cite Wilcoxon 1945 and Demsar 2006 (JMLR) for the choice of a non-parametric paired test
+chosen because the per-seed differences are few and not assumed normal. Zero differences are split between ranks. $p$-values are corrected with Holm's procedure % TODO verify: cite Holm 1979 (Scand. J. Statist.)
+within each metric and model family (24 tests for S5 on the four drift streams, 12 for SU; the stationary control separately). Effect sizes are the median paired difference with a percentile-bootstrap 95\% confidence interval (10,000 resamples, fixed seed). Censored recovery times enter at their censoring value, which ranks them as the slowest; a seed is left out only when a value cannot exist (e.g.\ no alarm), and no test is run with fewer than 6 pairs. With 10 seeds the smallest exact two-sided $p$ is $2/2^{10}$, so the best Holm-adjusted $p$ in a family of 24 is $24 \times 2/2^{10} \approx 0.047$: a significant result requires the same sign in all 10 seeds.
+
+The gate analysis (\texttt{act\_min\_update} $\in \{0.3, 0.5, 0.7, 0.8, 0.9\}$; S5 with base, oracle reset, oracle two-state and ADWIN reset; four drift streams) has its own families: each variant against the base at the same gate value (12 tests per value), and the base at each value against the published base at $0.3$ (16 tests). The families are not corrected across gate values, so this analysis is read as a trend.
+
+The validation at $n = 20{,}000$ uses Agrawal abrupt (S5 baseline, oracle reset, ADWIN reset, ADWIN two-state, fixed $0.95$; 4 tests per metric) and 2-D (SU baseline, SU oracle reset, PA; 2 tests per metric). A confirmatory check of the main result, oracle reset against the baseline on Agrawal abrupt at $n = 5{,}000$, uses 30 new seeds (10--39) and a family of two tests (early deficit and rec\_drift).
 
 \subsection{Implementation and Reproducibility Details}
 % COURSE-GUIDE: Report repository/version, packages, important hyperparameters, seeds/repetitions, and hardware when relevant.
 % COURSE-GUIDE: Do not hide parameter choices in source code only.
-\textbf{DELETE BEFORE SUBMISSION:} Record the settings needed to reproduce your experiments.
+Table~\ref{tab:hyperparameters} gives every setting. The baseline files come from the course repository at commit \texttt{668ab69}; our code imports them unchanged and checks their hashes. The experimental protocol was frozen on 20 November 2026; every later change is recorded, with its date and reason, in a deviations log kept with the code. The main campaign ran on \EnvMeight{}, and the recovery analysis, the gate analysis and the validation runs on \EnvFinal{}, both with NumPy \NumpyVersion{}, pandas \PandasVersion{} and River 0.27.0 (SciPy 1.18.1 and 1.17.1 respectively). As cross-platform checks, the gate analysis at $\theta_{\mathrm{act}} = 0.3$ and seeds 0--9 of the 30-seed check reproduce the main campaign's per-run results exactly (timing excepted), and the main campaign's tables and tests rebuild byte-identically with either SciPy version. Runtimes come from the main campaign and are comparable only within it. One script (\texttt{make\_all.sh}) regenerates every table and figure of this paper from the saved runs.
+% TODO verify: cite Montiel et al. 2021 (River) here as well.
 
-% COURSE-GUIDE: Optional hyperparameter table. Replace or delete.
-\begin{table}[htbp]
-\caption{DELETE BEFORE SUBMISSION: Example Hyperparameter Table}
+\begin{table}[t]
+\caption{Settings. The Safe and PA values are the repository's published configuration; arguments that the code never reads are omitted (supplementary item S1).}
+\label{tab:hyperparameters}
 \centering
-\begin{tabular}{ll}
-\toprule
-Parameter & Value / Selection Rule \\
-\midrule
-Dummy threshold & 0.50 \\
-Random seeds & 1, 2, 3 \\
-\bottomrule
-\end{tabular}
-\label{tab:dummy_hyperparameters}
+\footnotesize
+\input{tables/hyperparameters}
 \end{table}
 
 % ============================================================
