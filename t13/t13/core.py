@@ -209,6 +209,25 @@ def safe_diagnostics(model, x):
     return ent, purity, margin
 
 
+def count_updated(before, rules, y):
+    """Number of rules whose class_counts the last partial_fit updated (read-only diagnostic).
+
+    before: {id(rule): (rule, class_counts copy)} taken just before partial_fit. Holding the
+    rule objects keeps their ids from being reused by a rule created during partial_fit
+    (same reason as in rule_snapshot). A rule that existed before counts if its counts
+    changed; a rule created by this sample counts only if its counts differ from the
+    one-hot counts it was created with.
+    """
+    k = 0
+    for r in rules:
+        if id(r) in before:
+            k += int(not np.array_equal(before[id(r)][1], r.class_counts))
+        else:
+            onehot = np.zeros_like(r.class_counts); onehot[y] = 1.0
+            k += int(not np.array_equal(onehot, r.class_counts))
+    return k
+
+
 CHECKPOINT_EVERY = 100   # samples between rule snapshots (stability metric, PROTOCOL §6)
 
 
@@ -253,6 +272,7 @@ def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002,
     ew_pred = np.full(n, -1, int)
     alarms = []
     snapshots = []            # (t, rule_snapshot) every CHECKPOINT_EVERY samples, Safe only
+    n_updated = np.full(n, np.nan)   # rules whose class_counts the sample updated (Safe; PROTOCOL 6 Dec)
     t_model = 0.0             # predict + partial_fit
     t_det = 0.0               # trigger update + policy action
     for t in range(n):
@@ -276,12 +296,16 @@ def run_one(stream, variant: str, warmup: int = 200, adwin_delta: float = 0.002,
                     policy.on_trigger(model, t)
                 t_det += time.perf_counter() - t0
         policy.step(model, t)
+        before = {id(r): (r, r.class_counts.copy()) for r in model.rules} if kind == "safe" else None
         t0 = time.perf_counter()
         model.partial_fit(x.reshape(1, -1), np.asarray([yt]))      # LEARN
         t_model += time.perf_counter() - t0
+        if kind == "safe":
+            n_updated[t] = count_updated(before, model.rules, yt)
         ew_counts *= 0.99
         ew_counts[yt] += 1.0
     return dict(pred=pred, y=y, ew_pred=ew_pred, ent=ent, pur=pur, mar=mar, alarms=alarms,
+                n_updated=n_updated,
                 snapshots=snapshots,
                 n_rules=int(model.n_rules_), ms_per_sample=1000 * t_model / n,
                 ms_detector_per_sample=1000 * t_det / n,

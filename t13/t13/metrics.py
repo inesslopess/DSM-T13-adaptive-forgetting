@@ -57,6 +57,15 @@ def rule_stability(snapshots, start, end):
             float(np.mean(turnovers)) if turnovers else np.nan)
 
 
+def _update_rate(n_updated, drift_at):
+    keys = ("upd_rate_pre", "upd_rules_pre", "upd_rate_post", "upd_rules_post")
+    if n_updated is None or not np.isfinite(n_updated).any():
+        return dict.fromkeys(keys, np.nan)
+    pre, post = n_updated[drift_at - PRE:drift_at], n_updated[drift_at:drift_at + POST]
+    return dict(zip(keys, (float(np.mean(pre > 0)), float(np.mean(pre)),
+                           float(np.mean(post > 0)), float(np.mean(post)))))
+
+
 def summarise(res, drift_at, warmup):
     y, pred = res["y"], res["pred"]
     n = len(y)
@@ -139,6 +148,8 @@ def summarise(res, drift_at, warmup):
         "purity_post": float(np.nanmean(pur[d:d + POST])) if np.isfinite(pur).any() else np.nan,
         "margin_pre": float(np.nanmean(mar[d - PRE:d])) if np.isfinite(mar).any() else np.nan,
         "margin_post": float(np.nanmean(mar[d:d + POST])) if np.isfinite(mar).any() else np.nan,
+        # consequent-update rate (Safe; PROTOCOL 6 Dec): share of samples with >= 1 rule updated, mean rules updated
+        **_update_rate(res.get("n_updated"), drift_at),
         "cp_change_stable": cp_stable,
         "rule_turnover_stable": turn_stable,
         "cp_change_post500": cp_post,
