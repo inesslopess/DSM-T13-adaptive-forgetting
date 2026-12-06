@@ -310,6 +310,336 @@ macro("NumpyVersion", man_A["numpy"])
 macro("PandasVersion", man_A["pandas"])
 macro("NSeeds", len(SEEDS))
 
+# ================================================================== Results tables (paper Section V)
+REC = pd.read_csv(R / "recovery" / "recovery_tests.csv")
+RRUN = pd.read_csv(R / "recovery" / "recovery_runs.csv")
+WH = pd.read_csv(R / "wilcoxon_holm.csv")
+E3T = pd.read_csv(R / "e3_n20000" / "e3_tests.csv")
+E3R = pd.read_csv(R / "e3_n20000" / "e3_runs.csv")
+S30 = pd.read_csv(R / "e3_seeds30" / "seeds30_tests.csv")
+E2T_A = pd.read_csv(R / "e2_actmin" / "e2_tests_a.csv")
+E2T_B = pd.read_csv(R / "e2_actmin" / "e2_tests_b.csv")
+E2R = pd.read_csv(R / "e2_actmin" / "e2_runs.csv")
+SM = pd.read_csv(R / "summary_mean.csv")
+DRIFT_S = ["agrawal_abrupt", "agrawal_gradual", "sea_abrupt", "twod_abrupt"]
+SNAME5 = {"agrawal_abrupt": "Agrawal abrupt", "agrawal_gradual": "Agrawal gradual", "sea_abrupt": "SEA abrupt",
+          "twod_abrupt": "2-D abrupt", "cda_stationary": "Stationary control"}
+SHORTS = {"agrawal_abrupt": "Agr.\\ abrupt", "agrawal_gradual": "Agr.\\ gradual", "sea_abrupt": "SEA",
+          "twod_abrupt": "2-D", "cda_stationary": "Control"}
+KEYS = {"agrawal_abrupt": "AgrA", "agrawal_gradual": "AgrG", "sea_abrupt": "Sea", "twod_abrupt": "Twod",
+        "cda_stationary": "Ctrl"}
+BASE_OF = lambda v: "SU_base_0.99" if v.startswith("SU") else "S5_base_0.99"
+FAM_OF = lambda v: "SU" if v.startswith("SU") else "S5"
+
+
+def num(x, dec=1, sign=True):
+    """Number in math mode with a true minus sign; -0.0 is shown as +0.0."""
+    if round(x, dec) == 0:
+        x = 0.0
+    return f"${x:+.{dec}f}$" if sign else f"${x:.{dec}f}$"
+
+
+def raw(x, dec=1, sign=True):
+    """The same number for the running text (macro value, no $ so it works in and out of math)."""
+    if round(x, dec) == 0:
+        x = 0.0
+    return (f"{x:+.{dec}f}" if sign else f"{x:.{dec}f}").replace("-", "$-$", 1) if x < 0 else (
+        f"{x:+.{dec}f}" if sign else f"{x:.{dec}f}")
+
+
+def star(r):
+    return "$^{*}$" if (r is not None and pd.notna(r.p_holm) and r.p_holm < 0.05) else ""
+
+
+def tcell(r, scale=100, dec=1, ci=True):
+    """median paired difference, * = Holm p < 0.05, [bootstrap 95% CI]; '--' when there is no test."""
+    if r is None or r.n_pairs == 0:
+        return "--"
+    if pd.isna(r.p):
+        return f"n.t."
+    c = f"{num(scale * r.median_diff, dec)}{star(r)}"
+    if ci:
+        c += f" [{num(scale * r.median_ci_lo, dec)}, {num(scale * r.median_ci_hi, dec)}]"
+    return c
+
+
+def one(df, **kw):
+    m = df
+    for k, v in kw.items():
+        m = m[m[k] == v]
+    assert len(m) <= 1, kw
+    return m.iloc[0] if len(m) else None
+
+
+def rec_t(stream, variant, metric, group="drift"):
+    return one(REC, group=group, stream=stream, variant=variant, metric=metric)
+
+
+def wh_t(stream, variant, metric, family="drift"):
+    return one(WH, family=family, stream=stream, variant=variant, metric=metric, baseline=BASE_OF(variant))
+
+
+def macro_test(name, r, scale=100, dec=1, ci=True, p=False):
+    """\\<name> = median (with star), \\<name>Lo / \\<name>Hi = CI ends, \\<name>P / \\<name>PHolm = p-values."""
+    macro(name, raw(scale * r.median_diff, dec) + ("$^{*}$" if r.p_holm < 0.05 else ""))
+    if ci:
+        macro(name + "Lo", raw(scale * r.median_ci_lo, dec))
+        macro(name + "Hi", raw(scale * r.median_ci_hi, dec))
+    if p:
+        macro(name + "P", f"{r.p:.3f}" if r.p >= 0.001 else f"{r.p:.1e}")
+        macro(name + "PHolm", f"{r.p_holm:.3f}" if r.p_holm >= 0.001 else f"{r.p_holm:.1e}")
+
+
+# ------------------------------------------------------------------ Table: effects of every policy (n = 5,000)
+EFF_V = [("S5_fixed_0.95", "fixed $\\lambda=0.95$"), ("S5_fixed_0.90", "fixed $\\lambda=0.90$"),
+         ("S5_oracle_2st", "oracle two-state"), ("S5_oracle_reset", "oracle reset"),
+         ("S5_adwin_2st", "ADWIN two-state"), ("S5_adwin_reset", "ADWIN reset"),
+         ("SU_oracle_reset", "SU oracle reset")]
+rows = []
+for st in DRIFT_S:
+    rows.append(f"\\multicolumn{{6}}{{@{{}}l}}{{\\emph{{{SNAME5[st]}}}}} \\\\")
+    for v, lab in EFF_V:
+        alarm = tcell(rec_t(st, v, "deficit_alarm500")) if "adwin" in v else "--"
+        rows.append(" & ".join([f"\\quad {lab}", tcell(rec_t(st, v, "deficit_post500")),
+                                tcell(rec_t(st, v, "deficit_post1000")), alarm,
+                                tcell(wh_t(st, v, "acc_stable")),
+                                tcell(rec_t(st, v, "rec_drift"), scale=1, dec=0)]) + " \\\\")
+write_tex("effects", "\n".join([
+    r"\setlength{\tabcolsep}{4pt}", r"\begin{tabular}{@{}lccccc@{}}", r"\toprule",
+    r"& \multicolumn{4}{c}{$\Delta$ accuracy vs.\ baseline (points)} & $\Delta$ rec\_drift \\",
+    r"\cmidrule(lr){2-5}",
+    r"Variant & $[t_d, t_d{+}500)$ & $[t_d, t_d{+}1000)$ & $[t_a, t_a{+}500)$ & stable & (samples) \\",
+    r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+
+# ------------------------------------------------------------------ Table: recovery and detection
+rows = []
+for st in DRIFT_S + ["cda_stationary"]:
+    b = RRUN[(RRUN.stream == st) & (RRUN.variant == "S5_base_0.99")]
+    ad = runs[(runs.stream == st) & (runs.variant == "S5_adwin_reset")]
+    a2 = RRUN[(RRUN.stream == st) & (RRUN.variant == "S5_adwin_2st")]
+    ar = RRUN[(RRUN.stream == st) & (RRUN.variant == "S5_adwin_reset")]
+    if st == "cda_stationary":
+        detected, delay, before, drd = "--", "--", "--", "--"
+        false = f"{int((ad.n_alarms > 0).sum())}/{len(ad)}"
+        recb = "--"; floor = "--"
+    else:
+        ndet = int(ar.first_alarm.notna().sum())
+        detected = f"{ndet}/{len(ar)}"
+        delay = f"{ad.detection_delay.dropna().median():,.0f}"
+        false = f"{int((ad.alarms_pre_drift > 0).sum())}/{len(ad)}"
+        before = f"{int(a2.recovered_before_alarm.sum())} / {int(ar.recovered_before_alarm.sum())}"
+        cells = [tcell(rec_t(st, v, "rec_detect"), scale=1, dec=0, ci=False) for v in ("S5_adwin_2st", "S5_adwin_reset")]
+        drd = " / ".join(cells)
+        recb = f"{b.rec_drift.median():.0f}"; floor = f"{int((b.rec_drift == 199).sum())}/{len(b)}"
+        macro(f"Det{KEYS[st]}", ndet)
+        macro(f"Delay{KEYS[st]}", delay)
+        macro(f"Before{KEYS[st]}", int(ar.recovered_before_alarm.sum()))
+        macro(f"Floor{KEYS[st]}", int((b.rec_drift == 199).sum()))
+        macro(f"RecBase{KEYS[st]}", recb)
+    rows.append(f"{SHORTS[st]} & {recb} & {floor} & {false} & {detected} & {delay} & {before} & {drd} \\\\")
+write_tex("recovery", "\n".join([
+    r"\setlength{\tabcolsep}{2.5pt}", r"\begin{tabular}{@{}lccccccc@{}}", r"\toprule",
+    r"& \multicolumn{2}{c}{baseline rec\_drift} & \multicolumn{5}{c}{ADWIN (S5)} \\",
+    r"\cmidrule(lr){2-3}\cmidrule(lr){4-8}",
+    r"Stream & median & floor & false & det. & delay & before & $\Delta$ rec\_detect \\",
+    r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+macro("FalseAlarmRuns", int((runs[runs.variant.str.contains("adwin")].alarms_pre_drift > 0).sum()))
+macro("CtrlAlarmRuns", int((runs[(runs.stream == "cda_stationary") & runs.variant.str.contains("adwin")].n_alarms > 0).sum()))
+for v, k in (("S5_adwin_2st", "TwoState"), ("S5_adwin_reset", "Reset")):
+    g = RRUN[(RRUN.stream == "agrawal_abrupt") & (RRUN.variant == v)].detect_share.dropna()
+    macro(f"Share{k}AgrA", f"{g.median():.0f}")
+    macro(f"ShareN{k}AgrA", len(g))
+fl = [int((RRUN[(RRUN.stream == st) & (RRUN.variant == v)].rec_drift == 199).sum())
+      for st in ("sea_abrupt", "twod_abrupt") for v in RRUN.variant.unique() if v != "PA_uncapped"]
+macro("FloorSeaTwodMin", min(fl)); macro("FloorSeaTwodMax", max(fl))
+
+# ------------------------------------------------------------------ Table: mechanism (500 pre-drift samples)
+ED = pd.read_csv(R / "review" / "E_predrift_diagnostics.csv").set_index("stream")
+rows = []
+for st in DRIFT_S:
+    e = ED.loc[st]
+    g = e["gate_S5/SU/PA"].replace(" ", "")
+    rows.append(f"{SHORTS[st]} & {f3(e.majority_pre500)} & {f3(e.safe_acc_pre500)} & {e.kappa_pre500:.2f} & "
+                f"{f3(e.agree_ewmaj_pre500)} & {f3(e.act_entropy_pre500)} & {f3(e.purity_pre500)} & {g} \\\\")
+write_tex("mechanism", "\n".join([
+    r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{@{}lccccccc@{}}", r"\toprule",
+    r"Stream & majority & accuracy & $\kappa$ & agree EW & entropy & purity & gate \\",
+    r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+macro("EntropyMin", f3(ED.act_entropy_pre500.min())); macro("EntropyMax", f3(ED.act_entropy_pre500.max()))
+macro("AgreeTwod", f3(ED.loc["twod_abrupt", "agree_ewmaj_pre500"]))
+macro("KappaWholeAgrA", f3(runs[(runs.stream == "agrawal_abrupt") & (runs.variant == "S5_base_0.99")].kappa.mean()))
+s5 = SM[SM.variant == "S5_base_0.99"]
+assert (s5.rule_turnover_stable == 0).all()
+macro("TurnoverSFive", f"{s5.rule_turnover_stable.max():.1f}")
+cp = SM.set_index(["stream", "variant"]).cp_change_stable
+macro("CpBase", f3(cp["agrawal_abrupt", "S5_base_0.99"]))
+macro("CpFast", f3(cp["agrawal_abrupt", "S5_fixed_0.95"]))
+macro("CpSlow", f3(cp["agrawal_abrupt", "S5_fixed_0.90"]))
+cpt = WH[(WH.metric == "cp_change_stable") & WH.variant.str.contains("fixed")]
+macro("CpTestsSig", int((cpt.p_holm < 0.05).sum())); macro("CpTestsAll", len(cpt))
+
+# ------------------------------------------------------------------ Table: stationary control and runtime
+T3 = pd.read_csv(R / "table3_control_runtime.csv").set_index("variant")
+rows = []
+for v, lab in [("S5_base_0.99", "S5 baseline"), ("S5_fixed_0.95", "S5 fixed $0.95$"), ("S5_fixed_0.90", "S5 fixed $0.90$"),
+               ("S5_oracle_2st", "S5 oracle two-state"), ("S5_oracle_reset", "S5 oracle reset"),
+               ("S5_adwin_2st", "S5 ADWIN two-state"), ("S5_adwin_reset", "S5 ADWIN reset"),
+               ("SU_base_0.99", "SU baseline"), ("SU_fixed_0.90", "SU fixed $0.90$"),
+               ("SU_oracle_2st", "SU oracle two-state"), ("SU_oracle_reset", "SU oracle reset"),
+               ("PA_uncapped", "PA (reference)")]:
+    t = T3.loc[v]
+    d5 = "--" if "base" in v or v == "PA_uncapped" else tcell(rec_t("cda_stationary", v, "deficit_post500", "control"), ci=False)
+    rows.append(f"{lab} & {int(t['runs with ≥1 alarm'])}/10 & {d5} & {t.ms_total_per_sample:.3f} & "
+                f"{t.ms_detector_per_sample:.3f} \\\\")
+write_tex("control_runtime", "\n".join([
+    r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{@{}lcccc@{}}", r"\toprule",
+    r"& \multicolumn{2}{c}{Stationary control} & \multicolumn{2}{c}{ms per sample} \\",
+    r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}",
+    r"Variant & alarms & $\Delta$ next 500 & total & detector \\",
+    r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+for v, k in (("S5_oracle_2st", "TwoState"), ("S5_oracle_reset", "Reset"), ("S5_fixed_0.90", "Slow"), ("S5_fixed_0.95", "Fast")):
+    macro_test(f"Ctrl{k}", rec_t("cda_stationary", v, "deficit_post500", "control"), ci=False)
+macro("MsSFive", f"{T3.loc['S5_base_0.99', 'ms_total_per_sample']:.2f}")
+macro("MsSU", f"{T3.loc['SU_base_0.99', 'ms_total_per_sample']:.2f}")
+macro("MsPA", f"{T3.loc['PA_uncapped', 'ms_total_per_sample']:.2f}")
+macro("MsDetMax", f"{T3.ms_detector_per_sample.max():.3f}")
+macro("RulesSUMin", f"{runs[runs.variant == 'SU_base_0.99'].groupby('stream').n_rules_final.mean().min():.0f}")
+macro("RulesSUMax", f"{runs[runs.variant == 'SU_base_0.99'].groupby('stream').n_rules_final.mean().max():.0f}")
+
+# ------------------------------------------------------------------ main-result and other in-text numbers (n = 5,000)
+macro_test("ResetGain", rec_t("agrawal_abrupt", "S5_oracle_reset", "deficit_post500"))
+macro_test("ResetGainK", rec_t("agrawal_abrupt", "S5_oracle_reset", "deficit_post1000"))
+macro_test("ResetGainSU", rec_t("agrawal_abrupt", "SU_oracle_reset", "deficit_post500"))
+macro_test("ResetRec", rec_t("agrawal_abrupt", "S5_oracle_reset", "rec_drift"), scale=1, dec=0, p=True)
+macro("ResetRecFamily", int(rec_t("agrawal_abrupt", "S5_oracle_reset", "rec_drift").family_size))
+for st in ("agrawal_gradual", "sea_abrupt", "twod_abrupt"):
+    macro_test(f"ResetGain{KEYS[st]}", rec_t(st, "S5_oracle_reset", "deficit_post500"), ci=False)
+macro_test("FastGain", rec_t("agrawal_abrupt", "S5_fixed_0.95", "deficit_post500"))
+macro_test("FastGainK", rec_t("agrawal_abrupt", "S5_fixed_0.95", "deficit_post1000"))
+macro_test("FastStable", wh_t("agrawal_abrupt", "S5_fixed_0.95", "acc_stable"), p=True)
+other = [wh_t(st, "S5_fixed_0.95", "acc_stable") for st in DRIFT_S[1:]]
+macro("FastStableOtherPHolm", f"{min(r.p_holm for r in other):.3f}")
+macro_test("FastRec", rec_t("agrawal_abrupt", "S5_fixed_0.95", "rec_drift"), scale=1, dec=0, p=True)
+slow = [wh_t(st, "S5_fixed_0.90", "acc_stable") for st in DRIFT_S]
+assert all(r.p_holm < 0.05 for r in slow)
+macro("SlowStableMin", raw(100 * max(r.median_diff for r in slow)))     # least negative
+macro("SlowStableMax", raw(100 * min(r.median_diff for r in slow)))     # most negative
+macro_test("SlowKAgrA", rec_t("agrawal_abrupt", "S5_fixed_0.90", "deficit_post1000"), ci=False)
+macro_test("SlowKAgrG", rec_t("agrawal_gradual", "S5_fixed_0.90", "deficit_post1000"), ci=False)
+macro_test("OracleTwoAgrG", rec_t("agrawal_gradual", "S5_oracle_2st", "deficit_post500"))
+macro_test("AdTwoAlarmAgrA", rec_t("agrawal_abrupt", "S5_adwin_2st", "deficit_alarm500"), ci=False)
+macro_test("AdTwoAlarmAgrG", rec_t("agrawal_gradual", "S5_adwin_2st", "deficit_alarm500"), ci=False)
+macro_test("AdResetAlarmAgrA", rec_t("agrawal_abrupt", "S5_adwin_reset", "deficit_alarm500"), ci=False)
+
+# ------------------------------------------------------------------ Table: validation at n = 20,000
+E3_V = [("agrawal_abrupt", "S5_oracle_reset", "oracle reset"), ("agrawal_abrupt", "S5_adwin_reset", "ADWIN reset"),
+        ("agrawal_abrupt", "S5_adwin_2st", "ADWIN two-state"), ("agrawal_abrupt", "S5_fixed_0.95", "fixed $\\lambda=0.95$"),
+        ("twod_abrupt", "SU_oracle_reset", "SU oracle reset"), ("twod_abrupt", "PA_uncapped", "PA vs.\\ SU baseline")]
+rows, cur = [], None
+for st, v, lab in E3_V:
+    if st != cur:
+        cur = st
+        hdr = "Agrawal abrupt (5-rule Safe)" if st == "agrawal_abrupt" else "2-D abrupt (uncapped Safe)"
+        rows.append(f"\\multicolumn{{7}}{{@{{}}l}}{{\\emph{{{hdr}}}}} \\\\")
+    e = lambda m: one(E3T, stream=st, variant=v, metric=m)
+    n5 = tcell(rec_t(st, v, "deficit_post500"), ci=False) if v != "PA_uncapped" else "--"
+    rows.append(" & ".join([f"\\quad {lab}", tcell(e("deficit_post500")), n5, tcell(e("deficit_post1000")),
+                            tcell(e("deficit_alarm500")) if "adwin" in v else "--",
+                            tcell(e("acc_stable"), ci=False), tcell(e("acc")),
+                            tcell(e("rec_drift"), scale=1, dec=0) if v != "PA_uncapped" else "--"]) + " \\\\")
+write_tex("e3", "\n".join([
+    r"\setlength{\tabcolsep}{3.5pt}", r"\begin{tabular}{@{}lccccccc@{}}", r"\toprule",
+    r"& \multicolumn{2}{c}{$[t_d, t_d{+}500)$} & & & & & $\Delta$ rec\_drift \\",
+    r"\cmidrule(lr){2-3}",
+    r"Variant & $n = 20{,}000$ & $n = 5{,}000$ & $[t_d, t_d{+}1000)$ & $[t_a, t_a{+}500)$ & stable & overall & (samples) \\",
+    r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+macro_test("EThreeResetGain", one(E3T, stream="agrawal_abrupt", variant="S5_oracle_reset", metric="deficit_post500"))
+macro_test("EThreeResetRec", one(E3T, stream="agrawal_abrupt", variant="S5_oracle_reset", metric="rec_drift"), scale=1, dec=0)
+macro_test("EThreeAdTwoAlarm", one(E3T, stream="agrawal_abrupt", variant="S5_adwin_2st", metric="deficit_alarm500"), ci=False)
+macro_test("EThreeAdResetAlarm", one(E3T, stream="agrawal_abrupt", variant="S5_adwin_reset", metric="deficit_alarm500"), ci=False)
+macro_test("EThreeTwodReset", one(E3T, stream="twod_abrupt", variant="SU_oracle_reset", metric="deficit_post500"), ci=False)
+macro_test("EThreePAacc", one(E3T, stream="twod_abrupt", variant="PA_uncapped", metric="acc"))
+lv = E3R.groupby(["stream", "variant"]).mean(numeric_only=True)
+for (st, v), k in [(("agrawal_abrupt", "S5_base_0.99"), "AgrBase"), (("agrawal_abrupt", "S5_oracle_reset"), "AgrReset"),
+                   (("twod_abrupt", "SU_base_0.99"), "TwodSU"), (("twod_abrupt", "PA_uncapped"), "TwodPA")]:
+    for col, c in (("acc_pre500", "Pre"), ("acc_post500", "Post"), ("acc_last500", "Last")):
+        macro(f"Lv{k}{c}", f3(lv.loc[(st, v), col]))
+macro("LvAgrMajPost", f3(lv.loc[("agrawal_abrupt", "S5_base_0.99"), "majority_post500"]))
+ad20 = E3R[(E3R.stream == "agrawal_abrupt") & (E3R.variant == "S5_adwin_reset")]
+macro("EThreeDet", f"{int(ad20.first_alarm.notna().sum())}/{len(ad20)}")
+macro("EThreeDelay", f"{ad20.detection_delay.dropna().median():.0f}")
+for metric, k in (("deficit_post500", "Gain"), ("rec_drift", "Rec")):
+    r = one(S30, metric=metric)
+    sc, dec = (100, 1) if k == "Gain" else (1, 0)
+    macro_test(f"ThirtySeeds{k}", r, scale=sc, dec=dec)
+    macro(f"ThirtySeeds{k}PHolm", f"{r.p_holm:.1e}".replace("e-0", "\\times 10^{-").replace("e-", "\\times 10^{-") + "}")
+    macro("ThirtySeedsPairs" if k == "Gain" else "ThirtySeedsPairsRec", int(r.n_pairs))
+
+# ------------------------------------------------------------------ Table: act_min_update sweep (separate analysis)
+ACTS = sorted(E2R.act.unique())
+assert ACTS[0] == SAFE_CONFIG["act_min_update"]
+rows = []
+for st in DRIFT_S:
+    rows.append(f"\\multicolumn{{{len(ACTS) + 1}}}{{@{{}}l}}{{\\emph{{{SNAME5[st]}}}}} \\\\")
+    for metric, lab, dec in (("upd_rate_pre", "update rate", 3), ("pur_minus_maj", "purity $-$ majority", 3),
+                             ("agree_ewmaj_pre500", "agreement EW", 3)):
+        cells = []
+        for a in ACTS:
+            val = E2R[(E2R.act == a) & (E2R.stream == st) & (E2R.variant == "S5_base_0.99")][metric].mean()
+            tb = one(E2T_B, act=a, stream=st, metric=metric) if a != ACTS[0] else None
+            cells.append(f"{val:.{dec}f}" + (star(tb) if tb is not None else ""))
+        rows.append(f"\\quad {lab} & " + " & ".join(cells) + " \\\\")
+    cells = [tcell(one(E2T_A, act=a, stream=st, variant="S5_oracle_reset", metric="deficit_post500"), ci=False)
+             for a in ACTS]
+    rows.append("\\quad oracle reset $\\Delta$ & " + " & ".join(cells) + " \\\\")
+write_tex("actmin", "\n".join([
+    r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{@{}l" + "c" * len(ACTS) + r"@{}}", r"\toprule",
+    r"& \multicolumn{" + str(len(ACTS)) + r"}{c}{\texttt{act\_min\_update}} \\",
+    r"\cmidrule(lr){2-" + str(len(ACTS) + 1) + "}",
+    "Measure & " + " & ".join(f"{a:g}" + (" (pub.)" if a == ACTS[0] else "") for a in ACTS) + r" \\",
+    r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"]))
+upd = E2R[E2R.variant == "S5_base_0.99"].groupby(["stream", "act"]).upd_rate_pre.mean()
+low = upd[upd < 0.10]
+macro("UpdLowMin", f3(low.min())); macro("UpdLowMax", f3(low.max()))
+macro("UpdHalfTwod", f3(upd["twod_abrupt", 0.5]))
+pm = E2R[E2R.variant == "S5_base_0.99"].groupby(["stream", "act"]).pur_minus_maj.mean()
+macro("PurLowMin", f"{pm[upd < 0.10].min():.2f}"); macro("PurLowMax", f"{pm[upd < 0.10].max():.2f}")
+ent = E2R[E2R.variant == "S5_base_0.99"].groupby(["stream", "act"]).act_entropy_pre.mean()
+macro("EntActMin", f3(ent.min())); macro("EntActMax", f3(ent.max()))
+macro_test("TieAgrA", one(E2T_A, act=0.7, stream="agrawal_abrupt", variant="S5_oracle_reset", metric="deficit_post500"), ci=False)
+macro_test("TieSea", one(E2T_A, act=0.7, stream="sea_abrupt", variant="S5_oracle_reset", metric="deficit_post500"), ci=False)
+
+
+def class0_share(act, st, v):
+    z = np.load(R / "e2_actmin" / f"per_sample_act{act:g}_{st}.npz")
+    return np.array([np.mean(z[f"pred__{st}__{k}__{v}"][DRIFT:DRIFT + M.POST] == 0) for k in SEEDS])
+
+
+for st in ("agrawal_abrupt", "sea_abrupt"):     # descriptive (PROTOCOL 6 Dec, post-hoc observation)
+    sh = class0_share(0.7, st, "S5_oracle_reset")
+    macro(f"TieSeeds{KEYS[st]}", int((sh >= 0.99).sum()))
+    macro(f"TieBaseShare{KEYS[st]}", f"{class0_share(0.7, st, 'S5_base_0.99').mean():.2f}")
+
+# ------------------------------------------------------------------ Elec2 (descriptive, one run) and robustness
+EL = pd.read_csv(R / "elec2" / "elec2_descriptive.csv").set_index("variant")
+for v, k in (("S5_base_0.99", "Base"), ("S5_fixed_0.95", "Fast"), ("S5_fixed_0.90", "Slow"), ("S5_adwin_2st", "AdTwo"),
+             ("S5_adwin_reset", "AdReset"), ("SU_base_0.99", "SUBase"), ("PA_uncapped", "PA")):
+    macro(f"El{k}", f3(EL.loc[v, "acc"]))
+macro("ElAlarms", int(EL.loc["S5_adwin_2st", "n_alarms"]))
+macro("ElNoChange", f3(EL.loc["S5_base_0.99", "no_change_acc"]))
+RA = pd.read_csv(R / "review" / "A_adwin_aligned.csv")
+ra = RA[(RA.stream == "agrawal_abrupt") & (RA.variant == "S5_adwin_2st")].iloc[0]
+macro("RevATwo", raw(ra.mean_diff_pts)); macro("RevATwoPHolm", f"{ra.p_holm:.3f}")
+RB = pd.read_csv(R / "review" / "B_gradual_windows.csv")
+rb = RB[RB.variant == "S5_adwin_2st"].iloc[0]
+macro("RevBTwo", raw(rb.post_mean_diff_pts)); macro("RevBTwoPHolm", f"{rb.post_p_holm:.3f}")
+RD = pd.read_csv(R / "review" / "D_holm_sensitivity.csv")
+rd = RD[RD.variant == "S5_fixed_0.95"]
+macro("RevDPHolmEight", f"{rd.p_holm_m8.max():.3f}")
+RG = pd.read_csv(R / "review" / "G_mean_ci.csv").set_index("variant")
+macro("RevGMean", raw(RG.loc["S5_oracle_reset", "mean_diff_pts"], 2))
+macro("RevGLo", raw(RG.loc["S5_oracle_reset", "mean_ci_lo"], 2)); macro("RevGHi", raw(RG.loc["S5_oracle_reset", "mean_ci_hi"], 2))
+
 # ------------------------------------------------------------------ write numbers.tex
 lines = ["% Generated by make_tables.py from t13/results; do not edit by hand.",
          "% One macro per number quoted in the paper text."]
